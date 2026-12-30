@@ -37,9 +37,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material.ScalingLazyColumn
+import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.rememberScalingLazyListState
 import kotlinx.coroutines.delay
 
 object HiColors {
@@ -323,6 +324,7 @@ fun RaceScreen(
 // HIIT 설정
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 fun HiitSetupScreen(
     settings: HiitSettings,
@@ -603,6 +605,7 @@ fun HiitRunScreen(
 // SUMMARY (완주 요약)
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 fun SummaryScreen(
     data: SummaryData?,
