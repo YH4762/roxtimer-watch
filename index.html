@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Galaxy Watch Ultra 원형 화면에 맞춘 HYROX RACE · HIIT 타이머 (록스타이머 워치)">
+<title>록스타이머 워치</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --yellow:#f5cf00;
+    --bg:#0a0a0a;
+    --card:#161616;
+    --line:#333;
+    --work:#2ecc71;
+    --work-bg:#062b16;
+    --rest:#e74c3c;
+    --rest-bg:#3b0d0d;
+    --text:#ffffff;
+    --muted:rgba(255,255,255,.66);
+    --faint:rgba(255,255,255,.44);
+    --sans: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", Roboto, "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Roboto Mono", "Droid Sans Mono", Menlo, Consolas, monospace;
+  }
+  *, *::before, *::after{ box-sizing: border-box; }
+  html, body{
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: #000;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body{
+    font-family: var(--sans);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  /* The watch app always lays itself out inside a square (100vmin = full watch screen).
+     On a square watch display this fills the whole panel. */
+  #app{
+    position: relative;
+    width: 100vmin;
+    height: 100vmin;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .screen{ position: absolute; inset: 0; display: none; overflow: hidden; }
+  .screen.active{ display: block; }
+  .zone{ position: absolute; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; }
+
+  .btn{
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0 solid transparent;
+    width: 100%;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 900;
+    letter-spacing: .02em;
+    line-height: 1;
+    color: #fff;
+    background: #1c1c1c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color .12s linear, border-color .12s linear, color .12s linear, opacity .15s linear;
+  }
+  .btn:active{ filter: brightness(.82); }
+  .btn:focus-visible{ outline: .5vmin solid #fff; outline-offset: .4vmin; }
+  .btn:focus:not(:focus-visible){ outline: none; }
+
+  /* ============================ HOME ============================ */
+  #home-label{
+    position: absolute; top: 9.4%; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; justify-content: center; gap: 1.7vmin;
+    font-size: 3.4vmin; font-weight: 800; letter-spacing: .34em; padding-left: .34em;
+    color: rgba(255,255,255,.74); white-space: nowrap;
+  }
+  #wake-dot{
+    width: 2.2vmin; height: 2.2vmin; border-radius: 50%; flex: none;
+    border: .42vmin solid rgba(255,255,255,.34); background: transparent;
+    transition: background-color .2s, border-color .2s, box-shadow .2s;
+  }
+  #wake-dot.on{ background: var(--work); border-color: var(--work); box-shadow: 0 0 2.4vmin rgba(46,204,113,.8); }
+  #home-race-zone{ top: 26%; width: 62vmin; }
+  #btn-race{
+    height: 17.5vmin; font-size: 9.4vmin; letter-spacing: .06em;
+    background: var(--yellow); color: #0a0a0a;
+    box-shadow: 0 0 7vmin rgba(245,207,0,.2);
+  }
+  #home-hiit-zone{ top: 47%; width: 62vmin; }
+  #btn-hiit{
+    height: 17.5vmin; font-size: 9.4vmin; letter-spacing: .06em;
+    background: linear-gradient(180deg, #1d7a45 0%, #0c4a28 100%);
+    color: #eafff2; border: .45vmin solid var(--work);
+  }
+  #home-last{
+    position: absolute; top: 68.6%; left: 50%; transform: translateX(-50%);
+    display: none; font-size: 3vmin; font-weight: 700; letter-spacing: .14em;
+    color: var(--faint); white-space: nowrap;
+  }
+  #home-settings-zone{ top: 76%; width: 40vmin; }
+  #btn-settings{
+    height: 10.5vmin; font-size: 4.1vmin; gap: 1.3vmin;
+    background: #191919; border: .32vmin solid #3a3a3a; color: #e6e6e6;
+  }
+  #btn-settings svg{ width: 4.5vmin; height: 4.5vmin; display: block; flex: none; }
+
+  /* ============================ RACE ============================ */
+  #race-head{
+    position: absolute; top: 5.2%; left: 50%; transform: translateX(-50%);
+    width: 72vmin; text-align: center;
+  }
+  #race-stage{
+    font-size: 4.2vmin; font-weight: 900; letter-spacing: .1em; line-height: 1.1;
+    color: var(--yellow); font-variant-numeric: tabular-nums;
+  }
+  #race-bar{
+    margin: 1.3vmin auto 0; width: 54vmin; height: .9vmin;
+    background: rgba(255,255,255,.13); border-radius: 99px; overflow: hidden;
+  }
+  #race-bar-fill{ height: 100%; width: 6.25%; background: var(--yellow); border-radius: 99px; transition: width .2s linear; }
+  #race-station{
+    margin-top: 1.5vmin; font-size: 6.2vmin; font-weight: 900; line-height: 1.02;
+    letter-spacing: .01em; text-transform: uppercase;
+  }
+  #race-detail{
+    margin-top: .8vmin; font-size: 2.9vmin; font-weight: 700; letter-spacing: .18em;
+    color: var(--muted); white-space: nowrap;
+  }
+  #race-total{
+    position: absolute; top: 32.6%; left: 50%; transform: translateX(-50%);
+    width: 96vmin; text-align: center; white-space: nowrap;
+    font-family: var(--mono); font-size: 20vmin; font-weight: 800; line-height: .95;
+    letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+  }
+  #race-total-label{
+    position: absolute; top: 52.7%; left: 50%; transform: translateX(-50%);
+    font-size: 2.9vmin; font-weight: 800; letter-spacing: .32em; padding-left: .32em;
+    color: var(--faint); white-space: nowrap;
+  }
+  #race-lap{
+    position: absolute; top: 56.2%; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: baseline; gap: 1.7vmin; white-space: nowrap;
+    font-family: var(--mono); font-size: 6.4vmin; font-weight: 800; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  #race-lap .lap-tag{
+    font-family: var(--sans); font-size: 3.3vmin; font-weight: 800;
+    letter-spacing: .22em; color: var(--muted);
+  }
+  #screen-race.paused #race-total{ opacity: .32; }
+  #screen-race.paused #race-total-label{ color: var(--yellow); }
+  #screen-race.paused #race-lap{ opacity: .55; }
+  #race-next-zone{ top: 65%; width: 66vmin; }
+  #btn-next{
+    height: 18vmin; font-size: 8vmin; letter-spacing: .04em;
+    background: var(--yellow); color: #0a0a0a; gap: 1.4vmin;
+  }
+  #race-ctl-zone{ top: 84.8%; width: 42vmin; gap: 2vmin; }
+  #btn-pause{ flex: 1.25 1 0; height: 9.6vmin; font-size: 3.9vmin; background: #1c1c1c; border: .3vmin solid #444; color: #f0f0f0; }
+  #btn-stop{ flex: 1 1 0; height: 9.6vmin; font-size: 3.9vmin; background: #1c1c1c; border: .3vmin solid #444; color: #f0f0f0; }
+  #btn-stop.armed{ background: var(--rest); border-color: var(--rest); color: #fff; }
+
+  /* ============================ HIIT ============================ */
+  #screen-hiit{ background-color: var(--bg); transition: background-color .18s linear; }
+  #screen-hiit[data-phase="PREP"]{ background-color: #0a0a0a; }
+  #screen-hiit[data-phase="WORK"]{ background-color: var(--work-bg); }
+  #screen-hiit[data-phase="REST"]{ background-color: var(--rest-bg); }
+  #hiit-phase{ transition: color .18s linear; }
+  #screen-hiit[data-phase="PREP"] #hiit-phase{ color: var(--yellow); }
+  #screen-hiit[data-phase="WORK"] #hiit-phase{ color: var(--work); }
+  #screen-hiit[data-phase="REST"] #hiit-phase{ color: var(--rest); }
+  #hiit-toplabel{
+    position: absolute; top: 8%; left: 50%; transform: translateX(-50%);
+    font-size: 3.4vmin; font-weight: 800; letter-spacing: .34em; padding-left: .34em;
+    color: var(--muted); white-space: nowrap;
+  }
+  #screen-hiit.paused #hiit-toplabel{ color: var(--yellow); }
+  #hiit-phase{
+    position: absolute; top: 16.3%; left: 50%; transform: translateX(-50%);
+    font-size: 11vmin; font-weight: 900; letter-spacing: .08em; line-height: 1.05; white-space: nowrap;
+  }
+  #hiit-round{
+    position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
+    font-size: 5.2vmin; font-weight: 800; letter-spacing: .16em; white-space: nowrap;
+    color: rgba(255,255,255,.86); font-variant-numeric: tabular-nums;
+  }
+  #hiit-count{
+    position: absolute; top: 36.6%; left: 50%; transform: translateX(-50%);
+    width: 92vmin; text-align: center; white-space: nowrap;
+    font-family: var(--mono); font-size: 30vmin; font-weight: 800; line-height: 1;
+    letter-spacing: -.04em; font-variant-numeric: tabular-nums;
+  }
+  #screen-hiit.paused #hiit-count{ opacity: .3; }
+  #screen-hiit.paused #hiit-phase{ opacity: .55; }
+  #hiit-pause-zone{ top: 68.5%; width: 58vmin; }
+  #btn-hiit-pause{ height: 15.5vmin; font-size: 7.4vmin; background: rgba(255,255,255,.95); color: #0a0a0a; }
+  #hiit-stop-zone{ top: 85.6%; width: 38vmin; }
+  #btn-hiit-stop{
+    height: 9.4vmin; font-size: 4.2vmin;
+    background: rgba(0,0,0,.42); border: .32vmin solid rgba(255,255,255,.45); color: #fff;
+  }
+  #btn-hiit-stop.armed{ background: var(--rest); border-color: var(--rest); color: #fff; }
+
+  /* ============================ SETTINGS ============================ */
+  #set-title{
+    position: absolute; top: 6.4%; left: 50%; transform: translateX(-50%);
+    font-size: 4.6vmin; font-weight: 900; letter-spacing: .16em; padding-left: .16em;
+    color: var(--yellow); white-space: nowrap;
+  }
+  .adj-row{
+    position: absolute; left: 50%; transform: translateX(-50%);
+    width: 58vmin; height: 13.2vmin;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .adj-btn{
+    width: 12.2vmin; height: 12.2vmin; flex: none; padding: 0 0 .8vmin 0;
+    border-radius: 50%; font-size: 7.4vmin; font-weight: 800;
+    background: #1d1d1d; border: .35vmin solid #404040; color: #fff;
+  }
+  .adj-btn:active{ background: #2e2e2e; }
+  .adj-val{ flex: 1 1 auto; text-align: center; min-width: 0; }
+  .adj-label{ font-size: 2.7vmin; font-weight: 800; letter-spacing: .24em; padding-left: .24em; color: var(--muted); }
+  .adj-num{ font-family: var(--mono); font-size: 7.6vmin; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  #set-sound-zone{ top: 58.6%; width: 42vmin; }
+  #btn-sound{ height: 9.4vmin; font-size: 4vmin; background: #1a1a1a; border: .32vmin solid #3a3a3a; color: #eee; }
+  #btn-sound.off{ color: #8a8a8a; border-style: dashed; }
+  #set-start-zone{ top: 70%; width: 50vmin; }
+  #btn-hiit-start{ height: 15vmin; font-size: 7.6vmin; background: var(--work); color: #04220f; letter-spacing: .06em; }
+  #set-back-zone{ top: 86.2%; width: 32vmin; }
+  #btn-back{ height: 9.2vmin; font-size: 3.8vmin; background: transparent; border: .3vmin solid #3d3d3d; color: #bbb; }
+
+  /* ============================ SUMMARY ============================ */
+  #sum-title{
+    position: absolute; top: 6.2%; left: 50%; transform: translateX(-50%);
+    font-size: 4.2vmin; font-weight: 900; letter-spacing: .22em; padding-left: .22em;
+    color: var(--yellow); white-space: nowrap;
+  }
+  #sum-total{
+    position: absolute; top: 11.8%; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: 11vmin; font-weight: 800; line-height: 1;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #sum-meta{
+    position: absolute; top: 24.4%; left: 50%; transform: translateX(-50%);
+    font-size: 3vmin; font-weight: 700; letter-spacing: .14em; color: var(--muted); white-space: nowrap;
+  }
+  #sum-splits-wrap{
+    position: absolute; top: 29.4%; left: 50%; transform: translateX(-50%);
+    width: 62vmin; height: 43.5vmin;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    background: #131313; border: .25vmin solid rgba(255,255,255,.12);
+    border-radius: 3vmin; padding: 0 1.8vmin 1vmin 1.8vmin;
+    scrollbar-width: none;
+  }
+  #sum-splits-wrap::-webkit-scrollbar{ width: 0; height: 0; display: none; }
+  .split-row{
+    display: grid; column-gap: 1.2vmin; align-items: center;
+    font-size: 2.9vmin; line-height: 1.2; padding: .8vmin 0;
+    border-bottom: .15vmin solid rgba(255,255,255,.08);
+    font-variant-numeric: tabular-nums;
+  }
+  .split-row.race{ grid-template-columns: 4.2vmin 1.65fr .95fr 1.05fr; }
+  .split-row.hiit{ grid-template-columns: 4.6vmin 1.6fr 1fr; }
+  .split-row > div{ min-width: 0; overflow-wrap: anywhere; }
+  .split-row.race > div:nth-child(3), .split-row.race > div:nth-child(4){ text-align: right; }
+  .split-row.hiit > div:nth-child(3){ text-align: right; }
+  .split-row.head{
+    position: sticky; top: 0; z-index: 1; background: #131313;
+    font-size: 2.35vmin; font-weight: 800; letter-spacing: .12em; color: var(--faint);
+    padding-top: 1.2vmin; border-bottom-color: rgba(255,255,255,.16);
+  }
+  .split-row.race > div:nth-child(2){ font-weight: 700; }
+  .split-row.hiit > div:nth-child(2){ font-weight: 700; }
+  #sum-home-zone{ top: 75.4%; width: 50vmin; }
+  #btn-home{ height: 15.6vmin; font-size: 7.4vmin; letter-spacing: .06em; background: var(--yellow); color: #0a0a0a; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main id="app">
+
+  <!-- ===================== HOME ===================== -->
+  <section id="screen-home" class="screen active" aria-label="홈">
+    <div id="home-label">ROXTIMER<span id="wake-dot" role="img" aria-label="화면 켜짐 유지 꺼짐"></span></div>
+
+    <div class="zone" id="home-race-zone">
+      <button id="btn-race" class="btn" type="button">RACE</button>
+    </div>
+
+    <div class="zone" id="home-hiit-zone">
+      <button id="btn-hiit" class="btn" type="button">HIIT</button>
+    </div>
+
+    <div id="home-last" aria-live="off"></div>
+
+    <div class="zone" id="home-settings-zone">
+      <button id="btn-settings" class="btn" type="button" aria-label="설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.66 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.64-.07.97s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.26.12.55.02.69-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+        <span>설정</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== HIIT SETUP / SETTINGS ===================== -->
+  <section id="screen-settings" class="screen" aria-label="HIIT 설정">
+    <div id="set-title">HIIT 설정</div>
+
+    <div class="adj-row" style="top:14.2%">
+      <button id="adj-rounds-minus" class="btn adj-btn" type="button" aria-label="라운드 줄이기">−</button>
+      <div class="adj-val">
+        <div class="adj-label">ROUNDS</div>
+        <div class="adj-num" id="val-rounds">8</div>
+      </div>
+      <button id="adj-rounds-plus" class="btn adj-btn" type="button" aria-label="라운드 늘리기">+</button>
+    </div>
+
+    <div class="adj-row" style="top:28.8%">
+      <button id="adj-work-minus" class="btn adj-btn" type="button" aria-label="운동 시간 줄이기">−</button>
+      <div class="adj-val">
+        <div class="adj-label">WORK (SEC)</div>
+        <div class="adj-num" id="val-work">20</div>
+      </div>
+      <button id="adj-work-plus" class="btn adj-btn" type="button" aria-label="운동 시간 늘리기">+</button>
+    </div>
+
+    <div class="adj-row" style="top:43.4%">
+      <button id="adj-rest-minus" class="btn adj-btn" type="button" aria-label="휴식 시간 줄이기">−</button>
+      <div class="adj-val">
+        <div class="adj-label">REST (SEC)</div>
+        <div class="adj-num" id="val-rest">10</div>
+      </div>
+      <button id="adj-rest-plus" class="btn adj-btn" type="button" aria-label="휴식 시간 늘리기">+</button>
+    </div>
+
+    <div class="zone" id="set-sound-zone">
+      <button id="btn-sound" class="btn" type="button">SOUND ON</button>
+    </div>
+
+    <div class="zone" id="set-start-zone">
+      <button id="btn-hiit-start" class="btn" type="button">START</button>
+    </div>
+
+    <div class="zone" id="set-back-zone">
+      <button id="btn-back" class="btn" type="button">← BACK</button>
+    </div>
+  </section>
+
+  <!-- ===================== RACE ===================== -->
+  <section id="screen-race" class="screen" aria-label="RACE">
+    <div id="race-head">
+      <div id="race-stage">1 / 16</div>
+      <div id="race-bar"><div id="race-bar-fill"></div></div>
+      <div id="race-station">1KM RUN</div>
+      <div id="race-detail">RUN 1 / 8</div>
+    </div>
+
+    <div id="race-total">00:00</div>
+    <div id="race-total-label">TOTAL</div>
+    <div id="race-lap"><span class="lap-tag">LAP</span><span id="race-lap-time">00:00</span></div>
+
+    <div class="zone" id="race-next-zone">
+      <button id="btn-next" class="btn" type="button">NEXT →</button>
+    </div>
+
+    <div class="zone" id="race-ctl-zone">
+      <button id="btn-pause" class="btn" type="button">PAUSE</button>
+      <button id="btn-stop" class="btn" type="button">STOP</button>
+    </div>
+  </section>
+
+  <!-- ===================== HIIT ACTIVE ===================== -->
+  <section id="screen-hiit" class="screen" data-phase="PREP" aria-label="HIIT 진행">
+    <div id="hiit-toplabel">HIIT</div>
+    <div id="hiit-phase">PREP</div>
+    <div id="hiit-round">R 1/8</div>
+    <div id="hiit-count">10</div>
+
+    <div class="zone" id="hiit-pause-zone">
+      <button id="btn-hiit-pause" class="btn" type="button">PAUSE</button>
+    </div>
+
+    <div class="zone" id="hiit-stop-zone">
+      <button id="btn-hiit-stop" class="btn" type="button">STOP</button>
+    </div>
+  </section>
+
+  <!-- ===================== SUMMARY ===================== -->
+  <section id="screen-summary" class="screen" aria-label="요약">
+    <div id="sum-title">FINISH</div>
+    <div id="sum-total">00:00</div>
+    <div id="sum-meta"></div>
+    <div id="sum-splits-wrap"><div id="sum-splits"></div></div>
+
+    <div class="zone" id="sum-home-zone">
+      <button id="btn-home" class="btn" type="button">HOME</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  function $(id){ return document.getElementById(id); }
+
+  /* ============================================================
+     HYROX 16 STATIONS (defaults identical to mini-apps/roxtimer-v6)
+     1 Run 1(1km) / 2 SkiErg(1000m) / 3 Run 2 / 4 Sled Push(50m 152kg) /
+     5 Run 3 / 6 Sled Pull(50m 103kg) / 7 Run 4 / 8 Burpee Broad Jumps(80m) /
+     9 Run 5 / 10 Rowing(1000m) / 11 Run 6 / 12 Farmers Carry(200m 2x24kg) /
+     13 Run 7 / 14 Sandbag Lunges(100m 20kg) / 15 Run 8 / 16 Wall Balls(100 reps 6kg)
+     ============================================================ */
+  var STATIONS = [
+    { name: '1KM RUN',            detail: 'RUN 1 / 8' },
+    { name: 'SKI ERG',            detail: '1000M' },
+    { name: '1KM RUN',            detail: 'RUN 2 / 8' },
+    { name: 'SLED PUSH',          detail: '50M · 152KG' },
+    { name: '1KM RUN',            detail: 'RUN 3 / 8' },
+    { name: 'SLED PULL',          detail: '50M · 103KG' },
+    { name: '1KM RUN',            detail: 'RUN 4 / 8' },
+    { name: 'BURPEE BROAD JUMPS', detail: '80M' },
+    { name: '1KM RUN',            detail: 'RUN 5 / 8' },
+    { name: 'ROWING',             detail: '1000M' },
+    { name: '1KM RUN',            detail: 'RUN 6 / 8' },
+    { name: 'FARMERS CARRY',      detail: '200M · 2×24KG' },
+    { name: '1KM RUN',            detail: 'RUN 7 / 8' },
+    { name: 'SANDBAG LUNGES',     detail: '100M · 20KG' },
+    { name: '1KM RUN',            detail: 'RUN 8 / 8' },
+    { name: 'WALL BALLS',         detail: '100 REPS · 6KG' }
+  ];
+
+  /* ============================================================
+     Storage
+     ============================================================ */
+  var LS_HIIT = 'rtw_hiit_v1';
+  var LS_MUTED = 'rtw_muted_v1';
+  var LS_RECORD = 'rtw_last_record_v1';
+
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+  /* ============================================================
+     Sound (WebAudio beeps, no external files)
+     ============================================================ */
+  var muted = lsGet(LS_MUTED) === '1';
+  var audioCtx = null;
+
+  function ensureAudio(){
+    if(muted) return null;
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      if(!audioCtx) audioCtx = new AC();
+      if(audioCtx.state === 'suspended'){ var p = audioCtx.resume(); if(p && p.catch) p.catch(function(){}); }
+      return audioCtx;
+    }catch(e){ return null; }
+  }
+  function beep(freq, dur, vol){
+    var ctx = ensureAudio();
+    if(!ctx) return;
+    try{
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = freq;
+      var t = ctx.currentTime;
+      var d = dur || 0.1;
+      var v = (typeof vol === 'number') ? vol : 0.16;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + d + 0.03);
+    }catch(e){}
+  }
+  function cueTick(){ beep(880, 0.06, 0.14); }
+  function cueNext(){ beep(988, 0.07, 0.15); }
+  function cueArm(){ beep(300, 0.05, 0.12); }
+  function cuePhaseWork(){ beep(1046, 0.1, 0.18); setTimeout(function(){ beep(1046, 0.1, 0.18); }, 130); }
+  function cuePhaseRest(){ beep(392, 0.15, 0.18); setTimeout(function(){ beep(392, 0.15, 0.18); }, 170); }
+  function cueFinish(){
+    beep(880, 0.11, 0.2);
+    setTimeout(function(){ beep(1108, 0.11, 0.2); }, 140);
+    setTimeout(function(){ beep(1318, 0.28, 0.22); }, 280);
+  }
+  function cueStop(){ beep(262, 0.22, 0.16); }
+
+  function vib(pattern){
+    try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
+  }
+
+  /* ============================================================
+     Wake Lock (screen stays on during workout)
+     ============================================================ */
+  var wakeLock = null;
+
+  function updateWakeDot(){
+    var dot = $('wake-dot');
+    var on = !!wakeLock;
+    dot.classList.toggle('on', on);
+    dot.setAttribute('aria-label', on ? '화면 켜짐 유지 중' : '화면 켜짐 유지 꺼짐');
+  }
+  function requestWakeLock(){
+    if(!('wakeLock' in navigator)) return;
+    if(wakeLock) return;
+    try{
+      navigator.wakeLock.request('screen').then(function(sentinel){
+        wakeLock = sentinel;
+        try{
+          sentinel.addEventListener('release', function(){
+            if(wakeLock === sentinel){ wakeLock = null; updateWakeDot(); }
+          });
+        }catch(e){}
+        updateWakeDot();
+      }).catch(function(){
+        wakeLock = null;
+        updateWakeDot();
+      });
+    }catch(e){
+      wakeLock = null;
+      updateWakeDot();
+    }
+  }
+  function releaseWakeLock(){
+    var w = wakeLock;
+    wakeLock = null;
+    if(w){ try{ w.release(); }catch(e){} }
+    updateWakeDot();
+  }
+  function workoutActive(){ return race.active || hiit.active; }
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible'){
+      if(workoutActive()) requestWakeLock();
+      if(race.active) tickRace();
+      if(hiit.active) tickHiit(true);
+    }
+  });
+  window.addEventListener('pageshow', function(){ if(workoutActive()) requestWakeLock(); });
+  window.addEventListener('focus', function(){ if(workoutActive()) requestWakeLock(); });
+
+  /* ============================================================
+     Screen switching
+     ============================================================ */
+  var SCREENS = ['home', 'settings', 'race', 'hiit', 'summary'];
+  var currentScreen = 'home';
+  function show(name){
+    for(var i = 0; i < SCREENS.length; i++){
+      $('screen-' + SCREENS[i]).classList.toggle('active', SCREENS[i] === name);
+    }
+    currentScreen = name;
+  }
+
+  /* ============================================================
+     Time formatting
+     ============================================================ */
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function fmtMS(ms){
+    var t = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(t / 60);
+    var s = t % 60;
+    return pad2(m) + ':' + pad2(s);
+  }
+  function fmtFinish(ms){
+    var t = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(t / 3600);
+    var m = Math.floor((t % 3600) / 60);
+    var s = t % 60;
+    if(h > 0) return h + ':' + pad2(m) + ':' + pad2(s);
+    return pad2(m) + ':' + pad2(s);
+  }
+
+  /* ============================================================
+     HIIT config (rounds / work / rest)
+     ============================================================ */
+  var HIIT_DEFAULT = { prep: 10, rounds: 8, work: 20, rest: 10 };
+  var LIMITS = {
+    rounds: { min: 1, max: 50, step: 1 },
+    work:   { min: 5, max: 300, step: 5 },
+    rest:   { min: 5, max: 300, step: 5 }
+  };
+  function clampCfg(k, v){
+    var L = LIMITS[k];
+    v = Math.round(Number(v));
+    if(!isFinite(v)) v = HIIT_DEFAULT[k];
+    if(v < L.min) v = L.min;
+    if(v > L.max) v = L.max;
+    return v;
+  }
+  function loadCfg(){
+    var out = { rounds: HIIT_DEFAULT.rounds, work: HIIT_DEFAULT.work, rest: HIIT_DEFAULT.rest };
+    var raw = lsGet(LS_HIIT);
+    if(raw){
+      try{
+        var o = JSON.parse(raw);
+        if(o){
+          if(o.rounds != null) out.rounds = clampCfg('rounds', o.rounds);
+          if(o.work != null) out.work = clampCfg('work', o.work);
+          if(o.rest != null) out.rest = clampCfg('rest', o.rest);
+        }
+      }catch(e){}
+    }
+    return out;
+  }
+  var cfg = loadCfg();
+  function saveCfg(){
+    lsSet(LS_HIIT, JSON.stringify({ rounds: cfg.rounds, work: cfg.work, rest: cfg.rest }));
+  }
+  function renderCfg(){
+    $('val-rounds').textContent = String(cfg.rounds);
+    $('val-work').textContent = String(cfg.work);
+    $('val-rest').textContent = String(cfg.rest);
+  }
+  function adjust(k, dir){
+    cfg[k] = clampCfg(k, cfg[k] + dir * LIMITS[k].step);
+    saveCfg();
+    renderCfg();
+    beep(660, 0.035, 0.09);
+    vib([10]);
+  }
+  function renderSound(){
+    var b = $('btn-sound');
+    b.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+    b.classList.toggle('off', muted);
+  }
+
+  /* ============================================================
+     2-tap STOP button (race & hiit)
+     ============================================================ */
+  function makeStopBtn(btn, onConfirm){
+    var armed = false;
+    var timer = null;
+    function render(){
+      btn.classList.toggle('armed', armed);
+      btn.textContent = armed ? 'STOP?' : 'STOP';
+    }
+    function disarm(){
+      if(timer){ clearTimeout(timer); timer = null; }
+      if(armed){ armed = false; render(); }
+    }
+    btn.addEventListener('click', function(){
+      if(!armed){
+        armed = true;
+        render();
+        cueArm();
+        vib([30]);
+        timer = setTimeout(function(){
+          timer = null;
+          if(armed){ armed = false; render(); }
+        }, 2600);
+      }else{
+        if(timer){ clearTimeout(timer); timer = null; }
+        armed = false;
+        render();
+        onConfirm();
+      }
+    });
+    render();
+    return { disarm: disarm };
+  }
+
+  /* ============================================================
+     RACE (16 HYROX stations)
+     ============================================================ */
+  var race = {
+    active: false, paused: false, stage: 0,
+    accumMs: 0, runStart: 0,
+    stageAccumMs: 0, stageRunStart: 0,
+    splits: []
+  };
+
+  function raceTotal(now){
+    return race.accumMs + (race.paused ? 0 : Math.max(0, now - race.runStart));
+  }
+  function raceLap(now){
+    return race.stageAccumMs + (race.paused ? 0 : Math.max(0, now - race.stageRunStart));
+  }
+
+  function paintRace(){
+    $('race-stage').textContent = (race.stage + 1) + ' / ' + STATIONS.length;
+    $('race-station').textContent = STATIONS[race.stage].name;
+    $('race-detail').textContent = STATIONS[race.stage].detail;
+    $('race-bar-fill').style.width = (((race.stage + 1) / STATIONS.length) * 100).toFixed(1) + '%';
+    $('btn-next').textContent = (race.stage === STATIONS.length - 1) ? 'FINISH' : 'NEXT →';
+    $('screen-race').classList.toggle('paused', race.paused);
+    $('race-total-label').textContent = race.paused ? 'PAUSED' : 'TOTAL';
+    $('btn-pause').textContent = race.paused ? 'RESUME' : 'PAUSE';
+    tickRace();
+  }
+
+  function tickRace(){
+    if(!race.active) return;
+    var now = Date.now();
+    $('race-total').textContent = fmtMS(raceTotal(now));
+    $('race-lap-time').textContent = fmtMS(raceLap(now));
+  }
+
+  function startRace(){
+    race.active = true;
+    race.paused = false;
+    race.stage = 0;
+    race.accumMs = 0;
+    race.stageAccumMs = 0;
+    race.runStart = Date.now();
+    race.stageRunStart = race.runStart;
+    race.splits = [];
+    raceStop.disarm();
+    hiitStop.disarm();
+    requestWakeLock();
+    show('race');
+    paintRace();
+  }
+
+  function toggleRacePause(){
+    if(!race.active) return;
+    var now = Date.now();
+    if(race.paused){
+      race.runStart = now;
+      race.stageRunStart = now;
+      race.paused = false;
+    }else{
+      race.accumMs += Math.max(0, now - race.runStart);
+      race.stageAccumMs += Math.max(0, now - race.stageRunStart);
+      race.paused = true;
+    }
+    vib([20]);
+    paintRace();
+  }
+
+  function nextStation(){
+    if(!race.active) return;
+    var now = Date.now();
+    var lap = raceLap(now);
+    var total = raceTotal(now);
+    race.splits.push({
+      n: race.stage + 1,
+      name: STATIONS[race.stage].name,
+      lapMs: lap,
+      totalMs: total,
+      partial: false
+    });
+    if(race.stage >= STATIONS.length - 1){
+      finishRace(false);
+      return;
+    }
+    race.stage += 1;
+    race.stageAccumMs = 0;
+    race.stageRunStart = now;
+    cueNext();
+    vib([50]);
+    paintRace();
+  }
+
+  function finishRace(early){
+    if(!race.active) return;
+    var now = Date.now();
+    var total = raceTotal(now);
+    if(early){
+      race.splits.push({
+        n: race.stage + 1,
+        name: STATIONS[race.stage].name,
+        lapMs: raceLap(now),
+        totalMs: total,
+        partial: true
+      });
+    }
+    var doneStages = early ? race.stage : STATIONS.length;
+    race.active = false;
+    race.paused = false;
+    releaseWakeLock();
+    if(early){ cueStop(); vib([60]); } else { cueFinish(); vib([120, 70, 120, 70, 260]); }
+
+    var rows = [];
+    for(var i = 0; i < race.splits.length; i++){
+      var s = race.splits[i];
+      rows.push({
+        n: s.n,
+        label: s.name + (s.partial ? ' (STOP)' : ''),
+        lapMs: s.lapMs,
+        totalMs: s.totalMs
+      });
+    }
+    showSummary({
+      mode: 'RACE',
+      title: early ? 'RACE STOPPED' : 'RACE FINISH',
+      totalMs: total,
+      meta: (early ? 'STOPPED · ' : '') + doneStages + ' / ' + STATIONS.length + ' STAGES',
+      completed: !early,
+      columns: 'race',
+      splits: rows
+    });
+  }
+
+  /* ============================================================
+     HIIT active timer
+     phase flow: PREP -> (WORK -> REST) x (rounds-1) -> WORK -> FINISH
+     ============================================================ */
+  var hiit = {
+    active: false, running: false, paused: false,
+    phase: 'PREP', round: 1,
+    phaseEnd: 0, remainingMs: 0,
+    accumMs: 0, lastSec: -1, lastBeepSec: -1,
+    cfg: null, splits: []
+  };
+
+  function phaseDur(phase){
+    if(phase === 'PREP') return hiit.cfg.prep * 1000;
+    if(phase === 'WORK') return hiit.cfg.work * 1000;
+    return hiit.cfg.rest * 1000;
+  }
+
+  function startHiit(){
+    hiit.cfg = { prep: HIIT_DEFAULT.prep, rounds: cfg.rounds, work: cfg.work, rest: cfg.rest };
+    hiit.active = true;
+    hiit.running = true;
+    hiit.paused = false;
+    hiit.phase = 'PREP';
+    hiit.round = 1;
+    hiit.accumMs = 0;
+    hiit.splits = [];
+    hiit.remainingMs = 0;
+    hiit.lastSec = -1;
+    hiit.lastBeepSec = -1;
+    hiit.phaseEnd = Date.now() + phaseDur('PREP');
+    raceStop.disarm();
+    hiitStop.disarm();
+    requestWakeLock();
+    show('hiit');
+    paintHiitPhase();
+    paintHiitPaused();
+    tickHiit(true);
+  }
+
+  function paintHiitPhase(){
+    $('screen-hiit').setAttribute('data-phase', hiit.phase);
+    $('hiit-phase').textContent = hiit.phase;
+    $('hiit-round').textContent = 'R ' + hiit.round + '/' + hiit.cfg.rounds;
+  }
+  function paintHiitPaused(){
+    $('screen-hiit').classList.toggle('paused', hiit.paused);
+    $('hiit-toplabel').textContent = hiit.paused ? 'PAUSED' : 'HIIT';
+    $('btn-hiit-pause').textContent = hiit.paused ? 'RESUME' : 'PAUSE';
+  }
+
+  function tickHiit(force){
+    if(!hiit.active) return;
+    var now = Date.now();
+    if(hiit.running){
+      var guard = 0;
+      while(hiit.active && hiit.running && now >= hiit.phaseEnd && guard++ < 4000){
+        advanceHiit();
+      }
+      if(!hiit.active) return;
+    }
+    var rem = hiit.paused ? hiit.remainingMs : Math.max(0, hiit.phaseEnd - now);
+    var sec = Math.max(0, Math.ceil(rem / 1000));
+    if(force || sec !== hiit.lastSec){
+      hiit.lastSec = sec;
+      $('hiit-count').textContent = String(sec);
+    }
+    if(hiit.running && sec > 0 && sec <= 3 && sec !== hiit.lastBeepSec){
+      hiit.lastBeepSec = sec;
+      cueTick();
+      vib([18]);
+    }
+  }
+
+  function advanceHiit(){
+    var dur = phaseDur(hiit.phase);
+    hiit.accumMs += dur;
+    hiit.splits.push({
+      label: hiit.phase === 'PREP' ? 'PREP' : ('R' + hiit.round + ' ' + hiit.phase),
+      ms: dur,
+      phase: hiit.phase,
+      round: hiit.round
+    });
+
+    var nx = null;
+    if(hiit.phase === 'PREP'){
+      nx = { phase: 'WORK', round: 1 };
+    }else if(hiit.phase === 'WORK'){
+      if(hiit.round >= hiit.cfg.rounds){
+        finishHiit(false);
+        return;
+      }
+      nx = { phase: 'REST', round: hiit.round };
+    }else{
+      nx = { phase: 'WORK', round: hiit.round + 1 };
+    }
+
+    hiit.phase = nx.phase;
+    hiit.round = nx.round;
+    hiit.phaseEnd += phaseDur(hiit.phase);
+    hiit.lastSec = -1;
+    hiit.lastBeepSec = -1;
+    paintHiitPhase();
+    if(hiit.phase === 'WORK'){ cuePhaseWork(); vib([70, 50, 70]); }
+    else if(hiit.phase === 'REST'){ cuePhaseRest(); vib([120]); }
+  }
+
+  function toggleHiitPause(){
+    if(!hiit.active) return;
+    var now = Date.now();
+    if(hiit.paused){
+      hiit.phaseEnd = now + hiit.remainingMs;
+      hiit.paused = false;
+      hiit.running = true;
+      hiit.lastBeepSec = -1;
+    }else{
+      hiit.remainingMs = Math.max(0, hiit.phaseEnd - now);
+      hiit.paused = true;
+      hiit.running = false;
+    }
+    vib([20]);
+    paintHiitPaused();
+    tickHiit(true);
+  }
+
+  function finishHiit(early){
+    if(!hiit.active) return;
+    var now = Date.now();
+    var total;
+    if(early){
+      var d = phaseDur(hiit.phase);
+      var elapsedInPhase = hiit.paused ? (d - hiit.remainingMs) : (d - Math.max(0, hiit.phaseEnd - now));
+      elapsedInPhase = Math.max(0, Math.min(d, elapsedInPhase));
+      if(elapsedInPhase > 0){
+        hiit.accumMs += elapsedInPhase;
+        hiit.splits.push({
+          label: (hiit.phase === 'PREP' ? 'PREP' : ('R' + hiit.round + ' ' + hiit.phase)) + ' (STOP)',
+          ms: elapsedInPhase,
+          phase: hiit.phase,
+          round: hiit.round,
+          partial: true
+        });
+      }
+      total = hiit.accumMs;
+    }else{
+      total = hiit.accumMs;
+    }
+
+    var completedRounds = 0;
+    for(var i = 0; i < hiit.splits.length; i++){
+      if(hiit.splits[i].phase === 'WORK' && !hiit.splits[i].partial) completedRounds++;
+    }
+
+    hiit.active = false;
+    hiit.running = false;
+    hiit.paused = false;
+    releaseWakeLock();
+    if(early){ cueStop(); vib([60]); } else { cueFinish(); vib([120, 70, 120, 70, 260]); }
+
+    var rows = [];
+    for(var j = 0; j < hiit.splits.length; j++){
+      rows.push({ label: hiit.splits[j].label, ms: hiit.splits[j].ms });
+    }
+    showSummary({
+      mode: 'HIIT',
+      title: early ? 'HIIT STOPPED' : 'HIIT FINISH',
+      totalMs: total,
+      meta: (early ? 'STOPPED · ' : '') + completedRounds + ' / ' + hiit.cfg.rounds + ' ROUNDS',
+      completed: !early,
+      columns: 'hiit',
+      splits: rows
+    });
+  }
+
+  /* ============================================================
+     Summary screen
+     ============================================================ */
+  function splitRow(cells, cls){
+    var row = document.createElement('div');
+    row.className = cls;
+    for(var i = 0; i < cells.length; i++){
+      var c = document.createElement('div');
+      c.textContent = cells[i];
+      row.appendChild(c);
+    }
+    return row;
+  }
+
+  function renderSplits(data){
+    var root = $('sum-splits');
+    root.textContent = '';
+    var i;
+    if(data.columns === 'race'){
+      root.appendChild(splitRow(['#', 'STATION', 'LAP', 'TOTAL'], 'split-row race head'));
+      for(i = 0; i < data.splits.length; i++){
+        var s = data.splits[i];
+        root.appendChild(splitRow([String(s.n), s.label, fmtMS(s.lapMs), fmtMS(s.totalMs)], 'split-row race'));
+      }
+    }else{
+      root.appendChild(splitRow(['#', 'PHASE', 'TIME'], 'split-row hiit head'));
+      for(i = 0; i < data.splits.length; i++){
+        var h = data.splits[i];
+        root.appendChild(splitRow([String(i + 1), h.label, fmtMS(h.ms)], 'split-row hiit'));
+      }
+    }
+  }
+
+  function saveRecord(data){
+    var rec = {
+      mode: data.mode,
+      ts: Date.now(),
+      totalMs: Math.round(data.totalMs),
+      completed: !!data.completed,
+      meta: data.meta,
+      splits: []
+    };
+    for(var i = 0; i < data.splits.length; i++){
+      var s = data.splits[i];
+      if(data.mode === 'RACE'){
+        rec.splits.push({ n: s.n, label: s.label, lapMs: Math.round(s.lapMs), totalMs: Math.round(s.totalMs) });
+      }else{
+        rec.splits.push({ label: s.label, ms: Math.round(s.ms) });
+      }
+    }
+    lsSet(LS_RECORD, JSON.stringify(rec));
+    renderHomeLast();
+  }
+
+  function renderHomeLast(){
+    var el = $('home-last');
+    var raw = lsGet(LS_RECORD);
+    if(!raw){ el.style.display = 'none'; el.textContent = ''; return; }
+    try{
+      var r = JSON.parse(raw);
+      if(!r || !r.mode) throw new Error('bad');
+      el.textContent = 'LAST ' + fmtFinish(r.totalMs || 0) + ' · ' + r.mode;
+      el.style.display = 'block';
+    }catch(e){
+      el.style.display = 'none';
+      el.textContent = '';
+    }
+  }
+
+  function showSummary(data){
+    $('sum-title').textContent = data.title;
+    $('sum-total').textContent = fmtFinish(data.totalMs);
+    $('sum-meta').textContent = data.meta;
+    renderSplits(data);
+    saveRecord(data);
+    show('summary');
+    $('sum-splits-wrap').scrollTop = 0;
+  }
+
+  /* ============================================================
+     Wiring
+     ============================================================ */
+  var raceStop = makeStopBtn($('btn-stop'), function(){ finishRace(true); });
+  var hiitStop = makeStopBtn($('btn-hiit-stop'), function(){ finishHiit(true); });
+
+  $('btn-race').addEventListener('click', function(){ ensureAudio(); startRace(); });
+  $('btn-hiit').addEventListener('click', function(){ ensureAudio(); openSettings(); });
+  $('btn-settings').addEventListener('click', function(){ ensureAudio(); openSettings(); });
+
+  function openSettings(){
+    raceStop.disarm();
+    hiitStop.disarm();
+    renderCfg();
+    renderSound();
+    show('settings');
+  }
+
+  $('btn-back').addEventListener('click', function(){ show('home'); });
+  $('btn-hiit-start').addEventListener('click', function(){ ensureAudio(); startHiit(); });
+  $('btn-home').addEventListener('click', function(){ show('home'); renderHomeLast(); });
+
+  $('btn-next').addEventListener('click', nextStation);
+  $('btn-pause').addEventListener('click', toggleRacePause);
+  $('btn-hiit-pause').addEventListener('click', toggleHiitPause);
+
+  $('adj-rounds-minus').addEventListener('click', function(){ adjust('rounds', -1); });
+  $('adj-rounds-plus').addEventListener('click', function(){ adjust('rounds', +1); });
+  $('adj-work-minus').addEventListener('click', function(){ adjust('work', -1); });
+  $('adj-work-plus').addEventListener('click', function(){ adjust('work', +1); });
+  $('adj-rest-minus').addEventListener('click', function(){ adjust('rest', -1); });
+  $('adj-rest-plus').addEventListener('click', function(){ adjust('rest', +1); });
+
+  $('btn-sound').addEventListener('click', function(){
+    muted = !muted;
+    lsSet(LS_MUTED, muted ? '1' : '0');
+    renderSound();
+    if(!muted){ ensureAudio(); beep(880, 0.08, 0.16); }
+  });
+
+  document.addEventListener('pointerdown', function(){ if(!muted) ensureAudio(); }, { passive: true });
+
+  /* ============================================================
+     Main tick loop (100ms; Date.now()-based so screen-off / lag is fine)
+     ============================================================ */
+  setInterval(function(){
+    if(race.active) tickRace();
+    if(hiit.active) tickHiit(false);
+  }, 100);
+
+  /* ============================================================
+     Init
+     ============================================================ */
+  renderCfg();
+  renderSound();
+  renderHomeLast();
+  updateWakeDot();
+  show('home');
+
+  /* Service worker (offline cache) — only on http/https */
+  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener('load', function(){
+      try{
+        navigator.serviceWorker.register('./sw.js').catch(function(){});
+      }catch(e){}
+    });
+  }
+})();
+</script>
+</body>
+</html>
