@@ -1,8 +1,5 @@
-# Keep WebView JS bridge methods when R8/minify is enabled
--keepclassmembers class com.younghwan.eightrhitimer.presentation.WatchBridge {
-    @android.webkit.JavascriptInterface <methods>;
-    public *;
-}
+# 8R Hi Timer - ProGuard rules
+# 순수 네이티브 Kotlin + Wear OS Compose 앱 (리플렉션/JS 브리지 없음)
 
-# Preserve line numbers for crash stack traces
+# Keep line numbers for crash stack traces
 -keepattributes SourceFile,LineNumberTable
