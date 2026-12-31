@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -559,6 +560,14 @@ fun RaceSetupPage(
                 )
             }
 
+            item {
+                Text(
+                    text = "RACE·HIIT 공통 · 더블탭 = 즉시 GO!",
+                    style = TextStyle(color = HiColors.TextBright, fontSize = 8.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1
+                )
+            }
+
             // ── 스테이션 ON/OFF ──
             item { SectionHeader("스테이션 ON/OFF") }
             item {
@@ -968,37 +977,129 @@ private fun RaceActionButton(
     }
 }
 
-/** 레이스 시작 전 3 · 2 · 1 · GO! 카운트다운 */
+// ---------------------------------------------------------------------------
+// v5: RACE · HIIT 공용 시작 카운트다운 (3 · 2 · 1 · GO!) + 더블탭 즉시 GO!
+// ---------------------------------------------------------------------------
+
+private const val COUNTDOWN_STEP_MS = 1000L
+private const val COUNTDOWN_NORMAL_GO_MS = 700L
+private const val COUNTDOWN_INSTANT_GO_MS = 420L
+
+/**
+ * 시작 카운트다운 상태.
+ * step: 3·2·1 = 숫자 표시, 0 = GO! 표시, -1 = 카운트다운 종료(본 타이머 시작 가능).
+ * 더블탭(skipToGo)은 skipUsed 플래그로 한 번만 허용해 중복 트리거를 막는다.
+ */
+private class StartCountdownState(enabled: Boolean) {
+    val enabled: Boolean = enabled
+    var step by mutableIntStateOf(if (enabled) 3 else -1)
+    var instantGo by mutableStateOf(false)
+    private var skipUsed = false
+
+    val isRunning: Boolean get() = step >= 0
+    val text: String get() = if (step > 0) step.toString() else "GO!"
+
+    fun skipToGo() {
+        if (!enabled || skipUsed || step <= 0) return
+        skipUsed = true
+        instantGo = true
+        step = 0
+    }
+}
+
+/** enabled면 3 → 2 → 1 → GO! 진행. 더블탭으로 즉시 GO!(짧은 표시)로 건너뛸 수 있다. */
 @Composable
-private fun RaceCountdownOverlay(text: String, nextLabel: String) {
+private fun rememberStartCountdown(
+    enabled: Boolean,
+    feedback: WatchFeedback
+): StartCountdownState {
+    val state = remember(enabled) { StartCountdownState(enabled) }
+    LaunchedEffect(state, state.step, state.instantGo) {
+        if (!state.enabled) return@LaunchedEffect
+        when {
+            state.step > 0 -> {
+                feedback.vibrate(90L)
+                feedback.beep("step")
+                delay(COUNTDOWN_STEP_MS)
+                state.step -= 1
+            }
+
+            state.step == 0 -> {
+                feedback.vibrate(180L)
+                feedback.beep("work")
+                delay(if (state.instantGo) COUNTDOWN_INSTANT_GO_MS else COUNTDOWN_NORMAL_GO_MS)
+                state.step = -1
+            }
+        }
+    }
+    return state
+}
+
+/** 레이스·HIIT 시작 전 3 · 2 · 1 · GO! 카운트다운 — 화면 전체 더블탭 = 즉시 GO! */
+@Composable
+private fun StartCountdownOverlay(
+    text: String,
+    instantGo: Boolean,
+    nextLabel: String,
+    onDoubleTap: () -> Unit
+) {
+    val latestOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val isGo = text == "GO!"
     Box(
-        modifier = Modifier.fillMaxSize().background(HiColors.Dark),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(if (instantGo) HiColors.WorkBg else HiColors.Dark)
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = { latestOnDoubleTap() })
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = "READY",
-                style = TextStyle(color = HiColors.Orange, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp),
-                maxLines = 1
-            )
-            Text(
-                text = text,
-                style = timerStyle(
-                    color = if (text == "GO!") HiColors.Orange else HiColors.TextPrimary,
-                    fontSize = if (text == "GO!") 64 else 84,
-                    textAlign = TextAlign.Center
-                ),
-                maxLines = 1
-            )
-            if (nextLabel.isNotEmpty()) {
+            if (instantGo) {
+                // 더블탭 즉시 GO! — 크고 쨍한 그린 강조 (약 420ms)
                 Text(
-                    text = nextLabel,
-                    style = TextStyle(color = HiColors.TextBright, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                    text = "GO!",
+                    style = timerStyle(
+                        color = HiColors.WorkAccent,
+                        fontSize = 88,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 2,
+                        textAlign = TextAlign.Center
+                    ).copy(shadow = Shadow(color = Color(0xCC22C55E), offset = Offset.Zero, blurRadius = 18f)),
                     maxLines = 1
                 )
+            } else {
+                Text(
+                    text = "READY",
+                    style = TextStyle(color = HiColors.Orange, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp),
+                    maxLines = 1
+                )
+                Text(
+                    text = text,
+                    style = timerStyle(
+                        color = if (isGo) HiColors.Orange else HiColors.TextPrimary,
+                        fontSize = if (isGo) 64 else 84,
+                        textAlign = TextAlign.Center
+                    ),
+                    maxLines = 1
+                )
+                if (!isGo) {
+                    Text(
+                        text = "더블탭 = 즉시 GO!",
+                        style = TextStyle(color = HiColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+                        maxLines = 1
+                    )
+                }
+                if (nextLabel.isNotEmpty()) {
+                    Text(
+                        text = nextLabel,
+                        style = TextStyle(color = HiColors.TextBright, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -1018,28 +1119,15 @@ fun RaceScreen(
     val maxStation = config.maxStation
     val startStation = config.startStation
 
-    // 카운트다운 (설정 ON이면 3 → 2 → 1 → GO!)
-    var countdownText by remember(config) { mutableStateOf(if (config.countdownEnabled) "3" else null) }
-
-    LaunchedEffect(config) {
-        if (config.countdownEnabled) {
-            for (n in 3 downTo 1) {
-                countdownText = n.toString()
-                feedback.vibrate(90L)
-                feedback.beep("step")
-                delay(1000L)
-            }
-            countdownText = "GO!"
-            feedback.vibrate(180L)
-            feedback.beep("work")
-            delay(700L)
-            countdownText = null
-        }
-    }
-
-    val countdown = countdownText
-    if (countdown != null) {
-        RaceCountdownOverlay(text = countdown, nextLabel = stages.firstOrNull()?.name ?: "")
+    // 카운트다운 (설정 ON이면 3 → 2 → 1 → GO! / 화면 더블탭 = 즉시 GO!)
+    val countdown = rememberStartCountdown(enabled = config.countdownEnabled, feedback = feedback)
+    if (countdown.isRunning) {
+        StartCountdownOverlay(
+            text = countdown.text,
+            instantGo = countdown.instantGo,
+            nextLabel = stages.firstOrNull()?.name ?: "",
+            onDoubleTap = countdown::skipToGo
+        )
         return
     }
 
@@ -1192,6 +1280,7 @@ fun RaceScreen(
 @Composable
 fun HiitSetupScreen(
     settings: HiitSettings,
+    countdownEnabled: Boolean,
     onChange: (HiitSettings) -> Unit,
     onStart: () -> Unit
 ) {
@@ -1250,6 +1339,11 @@ fun HiitSetupScreen(
                     Text(
                         text = "총 시간 ${formatElapsed(settings.estimatedTotalMs)}",
                         style = TextStyle(color = HiColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = if (countdownEnabled) "카운트다운 ON · 더블탭 = 즉시 GO!" else "카운트다운 OFF · RACE 설정에서 켜기",
+                        style = TextStyle(color = if (countdownEnabled) HiColors.OrangeLight else HiColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Medium),
                         maxLines = 1
                     )
                     WatchButton(
@@ -1338,11 +1432,24 @@ private fun StepButton(
 @Composable
 fun HiitRunScreen(
     settings: HiitSettings,
+    countdownEnabled: Boolean,
     feedback: WatchFeedback,
     onExit: () -> Unit,
     onFinish: (SummaryData) -> Unit
 ) {
     BackHandler { onExit() }
+
+    // RACE 설정의 카운트다운 ON이면 HIIT도 3 → 2 → 1 → GO! (화면 더블탭 = 즉시 GO!)
+    val countdown = rememberStartCountdown(enabled = countdownEnabled, feedback = feedback)
+    if (countdown.isRunning) {
+        StartCountdownOverlay(
+            text = countdown.text,
+            instantGo = countdown.instantGo,
+            nextLabel = "ROUND 1 · WORK ${settings.workSec}초",
+            onDoubleTap = countdown::skipToGo
+        )
+        return
+    }
 
     val run = remember(settings) { HiitRunState(settings) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }

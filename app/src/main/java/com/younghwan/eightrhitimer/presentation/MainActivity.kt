@@ -101,6 +101,7 @@ fun HiTimerApp() {
 
             RunOverlay.HIIT_RUN -> HiitRunScreen(
                 settings = hiitSettings,
+                countdownEnabled = raceSettings.countdownEnabled,
                 feedback = feedback,
                 onExit = { overlay = RunOverlay.NONE },
                 onFinish = { data ->
@@ -186,6 +187,7 @@ private fun MainPager(
 
                     else -> HiitSetupScreen(
                         settings = hiitSettings,
+                        countdownEnabled = raceSettings.countdownEnabled,
                         onChange = onHiitChange,
                         onStart = onStartHiit
                     )
