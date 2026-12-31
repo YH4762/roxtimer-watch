@@ -3,22 +3,28 @@ package com.younghwan.eightrhitimer.presentation
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.material.MaterialTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +44,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { HOME, RACE, HIIT_SETUP, HIIT_RUN, SUMMARY }
+/** 타이머 실행/요약처럼 십자 페이저 위에 전체 화면으로 덮는 화면 */
+enum class RunOverlay { NONE, RACE, HIIT_RUN, SUMMARY }
 
 @Composable
 fun HiTimerApp() {
@@ -48,60 +55,147 @@ fun HiTimerApp() {
         onDispose { feedback.release() }
     }
 
-    var screen by remember { mutableStateOf(Screen.HOME) }
     var soundOn by rememberSaveable { mutableStateOf(true) }
-    var settings by remember { mutableStateOf(HiitPrefs.load(context)) }
+    var hiitSettings by remember { mutableStateOf(HiitPrefs.load(context)) }
+    var raceSettings by remember { mutableStateOf(RacePrefs.load(context)) }
+    var records by remember { mutableStateOf(WorkoutRecordStore.load(context)) }
     var summary by remember { mutableStateOf<SummaryData?>(null) }
+    var overlay by remember { mutableStateOf(RunOverlay.NONE) }
 
-    SideEffect { feedback.soundEnabled = soundOn }
+    SideEffect {
+        feedback.soundEnabled = soundOn
+        feedback.vibrateEnabled = raceSettings.vibrateOn
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(HiColors.Black)) {
-        when (screen) {
-            Screen.HOME -> HomeScreen(
+        when (overlay) {
+            RunOverlay.NONE -> MainPager(
                 soundOn = soundOn,
-                hiitSummary = settings.shortLabel(),
+                hiitSettings = hiitSettings,
+                raceSettings = raceSettings,
+                records = records,
                 onToggleSound = { soundOn = !soundOn },
-                onStartRace = { screen = Screen.RACE },
-                onStartHiit = { screen = Screen.HIIT_RUN },
-                onOpenSetup = { screen = Screen.HIIT_SETUP }
-            )
-
-            Screen.RACE -> RaceScreen(
-                feedback = feedback,
-                onExit = { screen = Screen.HOME },
-                onFinish = { data ->
-                    summary = data
-                    screen = Screen.SUMMARY
-                }
-            )
-
-            Screen.HIIT_SETUP -> HiitSetupScreen(
-                settings = settings,
-                onChange = { updated ->
-                    settings = updated
+                onHiitChange = { updated ->
+                    hiitSettings = updated
                     HiitPrefs.save(context, updated)
                 },
-                onStart = { screen = Screen.HIIT_RUN },
-                onBack = { screen = Screen.HOME }
+                onRaceChange = { updated ->
+                    val normalized = updated.normalized()
+                    raceSettings = normalized
+                    RacePrefs.save(context, normalized)
+                },
+                onStartRace = { overlay = RunOverlay.RACE },
+                onStartHiit = { overlay = RunOverlay.HIIT_RUN },
+                onDeleteRecord = { id -> records = WorkoutRecordStore.delete(context, id) }
             )
 
-            Screen.HIIT_RUN -> HiitRunScreen(
-                settings = settings,
+            RunOverlay.RACE -> RaceScreen(
+                settings = raceSettings,
                 feedback = feedback,
-                onExit = { screen = Screen.HOME },
+                onExit = { overlay = RunOverlay.NONE },
                 onFinish = { data ->
                     summary = data
-                    screen = Screen.SUMMARY
+                    overlay = RunOverlay.SUMMARY
                 }
             )
 
-            Screen.SUMMARY -> SummaryScreen(
+            RunOverlay.HIIT_RUN -> HiitRunScreen(
+                settings = hiitSettings,
+                feedback = feedback,
+                onExit = { overlay = RunOverlay.NONE },
+                onFinish = { data ->
+                    summary = data
+                    overlay = RunOverlay.SUMMARY
+                }
+            )
+
+            RunOverlay.SUMMARY -> SummaryScreen(
                 data = summary,
                 feedback = feedback,
+                onSave = { data ->
+                    records = WorkoutRecordStore.add(context, WorkoutRecordStore.recordFromSummary(data))
+                },
                 onHome = {
                     summary = null
-                    screen = Screen.HOME
+                    overlay = RunOverlay.NONE
                 }
+            )
+        }
+    }
+}
+
+/**
+ * 십자(+) 스와이프 내비게이션
+ *  - 가로 3페이지: page 0 = RACE_SETUP(◀) | page 1 = HOME | page 2 = HIIT_SETUP(▶), 초기 페이지 = HOME
+ *  - 세로 2행: row 0 = 가로 3페이지 | row 1 = HISTORY, 초기 행 = HOME 행
+ *  - 세로 스와이프는 HOME(가로 page 1)일 때만 켜서 설정 화면 스크롤과의 충돌을 막는다.
+ */
+@Composable
+private fun MainPager(
+    soundOn: Boolean,
+    hiitSettings: HiitSettings,
+    raceSettings: RaceSettings,
+    records: List<WorkoutRecord>,
+    onToggleSound: () -> Unit,
+    onHiitChange: (HiitSettings) -> Unit,
+    onRaceChange: (RaceSettings) -> Unit,
+    onStartRace: () -> Unit,
+    onStartHiit: () -> Unit,
+    onDeleteRecord: (Long) -> Unit
+) {
+    val hPager = rememberPagerState(initialPage = 1, pageCount = { 3 })
+    val vPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val scope = rememberCoroutineScope()
+
+    // ↓ HISTORY에서 BACK → 위 홈 행(row 0)으로 복귀
+    BackHandler(enabled = vPager.currentPage == 1) {
+        scope.launch { vPager.animateScrollToPage(0) }
+    }
+    // ← RACE 설정 / HIIT 설정에서 BACK → 가운데 HOME 페이지(page 1)로 복귀
+    BackHandler(enabled = vPager.currentPage == 0 && hPager.currentPage != 1) {
+        scope.launch { hPager.animateScrollToPage(1) }
+    }
+
+    VerticalPager(
+        state = vPager,
+        modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = hPager.currentPage == 1
+    ) { row ->
+        if (row == 0) {
+            HorizontalPager(
+                state = hPager,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                when (page) {
+                    0 -> RaceSetupPage(
+                        settings = raceSettings,
+                        onChange = onRaceChange
+                    )
+
+                    1 -> HomeScreen(
+                        soundOn = soundOn,
+                        raceLabel = raceSettings.homeRaceLabel(),
+                        hiitSummary = hiitSettings.shortLabel(),
+                        onToggleSound = onToggleSound,
+                        onStartRace = onStartRace,
+                        onStartHiit = onStartHiit,
+                        onOpenRaceSetup = { scope.launch { hPager.animateScrollToPage(0) } },
+                        onOpenHiitSetup = { scope.launch { hPager.animateScrollToPage(2) } },
+                        onOpenHistory = { scope.launch { vPager.animateScrollToPage(1) } }
+                    )
+
+                    else -> HiitSetupScreen(
+                        settings = hiitSettings,
+                        onChange = onHiitChange,
+                        onStart = onStartHiit
+                    )
+                }
+            }
+        } else {
+            HistoryScreen(
+                records = records,
+                onDelete = onDeleteRecord,
+                onHome = { scope.launch { vPager.animateScrollToPage(0) } }
             )
         }
     }

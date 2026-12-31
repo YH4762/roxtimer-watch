@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,12 +18,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -100,17 +103,20 @@ private fun timerStyle(
 )
 
 // ---------------------------------------------------------------------------
-// HOME
+// HOME (십자 스와이프 중심 페이지, 가로 3페이지 중 가운데)
 // ---------------------------------------------------------------------------
 
 @Composable
 fun HomeScreen(
     soundOn: Boolean,
+    raceLabel: String,
     hiitSummary: String,
     onToggleSound: () -> Unit,
     onStartRace: () -> Unit,
     onStartHiit: () -> Unit,
-    onOpenSetup: () -> Unit
+    onOpenRaceSetup: () -> Unit,
+    onOpenHiitSetup: () -> Unit,
+    onOpenHistory: () -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(HiColors.Black),
@@ -118,7 +124,7 @@ fun HomeScreen(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.width(128.dp).height(48.dp),
@@ -130,6 +136,7 @@ fun HomeScreen(
                     style = timerStyle(color = HiColors.Orange, fontSize = 11, letterSpacing = 0),
                     maxLines = 1
                 )
+                // 소리(비프음) 토글: ♪ ON / ♪ OFF
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -143,11 +150,12 @@ fun HomeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (soundOn) "ON" else "OFF",
+                        text = if (soundOn) "♪ ON" else "♪ OFF",
                         style = TextStyle(
                             color = if (soundOn) HiColors.Orange else HiColors.TextSecondary,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
                         ),
                         maxLines = 1
                     )
@@ -160,7 +168,17 @@ fun HomeScreen(
                 onClick = onStartRace
             ) {
                 Text("RACE", style = timerStyle(color = HiColors.OnOrange, fontSize = 24, letterSpacing = 1), maxLines = 1)
-                Text("16-STAGE", style = timerStyle(color = HiColors.OnOrangeSoft, fontSize = 9, letterSpacing = 1), maxLines = 1)
+                Text(
+                    text = raceLabel,
+                    style = TextStyle(
+                        color = HiColors.OnOrangeSoft,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    maxLines = 1
+                )
             }
 
             WatchButton(
@@ -183,35 +201,226 @@ fun HomeScreen(
                     )
                 }
             }
+        }
 
-            WatchButton(
-                modifier = Modifier.size(width = 112.dp, height = 48.dp),
-                background = HiColors.Surface,
-                borderColor = Color(0xFF333333),
-                onClick = onOpenSetup
-            ) {
-                Text("HIIT 설정", style = TextStyle(color = HiColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-            }
+        // 왼쪽 가장자리 ◀ : RACE 설정 페이지 (page 0)로 이동
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(32.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onOpenRaceSetup)
+                .semantics { contentDescription = "RACE 설정으로 이동" },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "◀",
+                style = TextStyle(color = HiColors.TextSecondary.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                maxLines = 1
+            )
+        }
+
+        // 오른쪽 가장자리 ▶ : HIIT 설정 페이지 (page 2)로 이동
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(32.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onOpenHiitSetup)
+                .semantics { contentDescription = "HIIT 설정으로 이동" },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "▶",
+                style = TextStyle(color = HiColors.TextSecondary.copy(alpha = 0.9f), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                maxLines = 1
+            )
+        }
+
+        // 하단 ▼ 기록 : HISTORY 페이지 (아래 행)로 이동
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 6.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .clickable(onClick = onOpenHistory)
+                .semantics { contentDescription = "운동 기록 보기" }
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "▼ 기록",
+                style = TextStyle(color = HiColors.TextSecondary.copy(alpha = 0.9f), fontSize = 9.sp, fontWeight = FontWeight.Medium),
+                maxLines = 1
+            )
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// RACE (16 스테이션)
+// RACE 설정 (가로 3페이지 중 왼쪽 페이지, page 0)
+// ---------------------------------------------------------------------------
+
+@OptIn(ExperimentalWearFoundationApi::class)
+@Composable
+fun RaceSetupPage(
+    settings: RaceSettings,
+    onChange: (RaceSettings) -> Unit
+) {
+    val current = settings.normalized()
+
+    Box(modifier = Modifier.fillMaxSize().background(HiColors.Dark)) {
+        ScalingLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = rememberScalingLazyListState(),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            item {
+                Text(
+                    text = "RACE 설정",
+                    style = TextStyle(color = HiColors.Orange, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
+                    maxLines = 1
+                )
+            }
+            item {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "MODE",
+                        style = TextStyle(color = HiColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                        maxLines = 1
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ModeButton(
+                            label = "전체 16단계",
+                            selected = current.mode == RaceMode.FULL16,
+                            onClick = { onChange(current.copy(mode = RaceMode.FULL16).normalized()) }
+                        )
+                        ModeButton(
+                            label = "근력 8단계",
+                            selected = current.mode == RaceMode.STRENGTH8,
+                            onClick = { onChange(current.copy(mode = RaceMode.STRENGTH8).normalized()) }
+                        )
+                    }
+                }
+            }
+            item {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "시작 스테이션",
+                        style = TextStyle(color = HiColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                        maxLines = 1
+                    )
+                    Row(
+                        modifier = Modifier.width(176.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StepButton(
+                            text = "-",
+                            enabled = current.startStation > 1,
+                            onClick = { onChange(current.copy(startStation = current.startStation - 1).normalized()) }
+                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "${current.startStation} / ${current.maxStation}",
+                                style = TextStyle(color = HiColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                                maxLines = 1
+                            )
+                            Text(
+                                text = current.startStationName,
+                                style = TextStyle(color = HiColors.Orange, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp),
+                                maxLines = 1
+                            )
+                        }
+                        StepButton(
+                            text = "+",
+                            enabled = current.startStation < current.maxStation,
+                            onClick = { onChange(current.copy(startStation = current.startStation + 1).normalized()) }
+                        )
+                    }
+                }
+            }
+            item {
+                WatchButton(
+                    modifier = Modifier.size(width = 116.dp, height = 48.dp),
+                    background = if (current.vibrateOn) Color(0xFF2A1600) else HiColors.ButtonDark,
+                    borderColor = if (current.vibrateOn) HiColors.Orange else HiColors.ButtonBorder,
+                    onClick = { onChange(current.copy(vibrateOn = !current.vibrateOn)) }
+                ) {
+                    Text(
+                        text = if (current.vibrateOn) "진동 ON" else "진동 OFF",
+                        style = TextStyle(
+                            color = if (current.vibrateOn) HiColors.Orange else HiColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    Box(
+        modifier = Modifier
+            .size(width = 78.dp, height = 40.dp)
+            .clip(shape)
+            .background(if (selected) HiColors.Orange else HiColors.ButtonDark)
+            .border(1.dp, if (selected) HiColors.Orange else HiColors.ButtonBorder, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = TextStyle(
+                color = if (selected) HiColors.OnOrange else HiColors.TextSecondary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            maxLines = 1
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// RACE (선택한 모드/시작 스테이션으로 진행)
 // ---------------------------------------------------------------------------
 
 @Composable
 fun RaceScreen(
+    settings: RaceSettings,
     feedback: WatchFeedback,
     onExit: () -> Unit,
     onFinish: (SummaryData) -> Unit
 ) {
     BackHandler { onExit() }
 
-    val timer = remember { RaceTimerState() }
+    val config = remember(settings) { settings.normalized() }
+    val stages = remember(config) { config.activeStages }
+    val startStation = config.startStation
+    val maxStation = config.maxStation
+    val timer = remember(config) { RaceTimerState(stages = stages, startStation = startStation) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(timer) {
         while (true) {
             now = SystemClock.elapsedRealtime()
             delay(100L)
@@ -219,10 +428,10 @@ fun RaceScreen(
     }
 
     val elapsed = timer.elapsed(now)
-    val stageNumber = timer.stageIndex + 1
-    val stageName = RACE_STAGES[timer.stageIndex]
-    val nextHint = if (timer.stageIndex < RACE_STAGES.lastIndex) {
-        "→ ${RACE_STAGES[timer.stageIndex + 1]}"
+    val stageNumber = startStation + timer.stageIndex
+    val stageName = stages[timer.stageIndex]
+    val nextHint = if (timer.stageIndex < stages.lastIndex) {
+        "→ ${stages[timer.stageIndex + 1]}"
     } else {
         "→ FINISH"
     }
@@ -237,7 +446,7 @@ fun RaceScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "STAGE $stageNumber/16",
+                    text = "STAGE $stageNumber/$maxStation",
                     style = TextStyle(color = HiColors.Orange, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontFeatureSettings = "tnum"),
                     maxLines = 1
                 )
@@ -271,9 +480,19 @@ fun RaceScreen(
                             SummaryData(
                                 kind = SummaryKind.RACE,
                                 totalMs = timer.laps.lastOrNull()?.totalMs ?: timer.elapsed(t),
-                                title = "16-STAGE RACE",
-                                subtitle = "16스테이션 완주",
-                                laps = timer.laps.toList()
+                                title = "${config.mode.shortLabel} RACE",
+                                subtitle = if (startStation > 1) {
+                                    "${stages.size}스테이션 완주 · #$startStation부터"
+                                } else {
+                                    "${stages.size}스테이션 완주"
+                                },
+                                laps = timer.laps.toList(),
+                                modeLabel = config.mode.label,
+                                detail = if (startStation > 1) {
+                                    "${stages.size} stages · from #$startStation"
+                                } else {
+                                    "${stages.size} stages"
+                                }
                             )
                         )
                     }
@@ -321,7 +540,7 @@ fun RaceScreen(
 }
 
 // ---------------------------------------------------------------------------
-// HIIT 설정
+// HIIT 설정 (가로 3페이지 중 오른쪽 페이지, page 2)
 // ---------------------------------------------------------------------------
 
 @OptIn(ExperimentalWearFoundationApi::class)
@@ -329,11 +548,8 @@ fun RaceScreen(
 fun HiitSetupScreen(
     settings: HiitSettings,
     onChange: (HiitSettings) -> Unit,
-    onStart: () -> Unit,
-    onBack: () -> Unit
+    onStart: () -> Unit
 ) {
-    BackHandler { onBack() }
-
     Box(modifier = Modifier.fillMaxSize().background(HiColors.Dark)) {
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -499,7 +715,9 @@ fun HiitRunScreen(
                             totalMs = run.completedMs,
                             title = "HIIT 완료",
                             subtitle = "${settings.rounds}라운드 · WORK ${settings.workSec}초 / REST ${settings.restSec}초",
-                            laps = emptyList()
+                            laps = emptyList(),
+                            modeLabel = "HIIT",
+                            detail = settings.recordDetail()
                         )
                     )
                     break
@@ -602,7 +820,7 @@ fun HiitRunScreen(
 }
 
 // ---------------------------------------------------------------------------
-// SUMMARY (완주 요약)
+// SUMMARY (완주 요약 — 진입 시 기록 1회 자동 저장)
 // ---------------------------------------------------------------------------
 
 @OptIn(ExperimentalWearFoundationApi::class)
@@ -610,6 +828,7 @@ fun HiitRunScreen(
 fun SummaryScreen(
     data: SummaryData?,
     feedback: WatchFeedback,
+    onSave: (SummaryData) -> Unit,
     onHome: () -> Unit
 ) {
     BackHandler { onHome() }
@@ -617,6 +836,13 @@ fun SummaryScreen(
     LaunchedEffect(Unit) {
         feedback.vibrateFinish()
         feedback.beep("finish")
+    }
+
+    // 정상 완주 SUMMARY 진입 시 1회만 자동 저장 (data.id 키로 중복 저장 방지)
+    if (data != null) {
+        LaunchedEffect(data.id) {
+            onSave(data)
+        }
     }
 
     val info = data ?: SummaryData(SummaryKind.HIIT, 0L, "8R Hi Timer", "완료")
@@ -649,6 +875,13 @@ fun SummaryScreen(
                         Text(
                             info.subtitle,
                             style = TextStyle(color = HiColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Medium),
+                            maxLines = 1
+                        )
+                    }
+                    if (data != null) {
+                        Text(
+                            "기록에 저장됨",
+                            style = TextStyle(color = HiColors.WorkAccent, fontSize = 8.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1
                         )
                     }
@@ -696,6 +929,212 @@ fun SummaryScreen(
                 ) {
                     Text("처음으로", style = TextStyle(color = HiColors.OnOrange, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// HISTORY (세로 2행 중 아래 행, row 1) — 날짜별 그룹 + 탭 펼침 랩 타임 + 2탭 삭제
+// ---------------------------------------------------------------------------
+
+@Composable
+fun HistoryScreen(
+    records: List<WorkoutRecord>,
+    onDelete: (Long) -> Unit,
+    onHome: () -> Unit
+) {
+    var expandedId by remember { mutableStateOf<Long?>(null) }
+    var confirmId by remember { mutableStateOf<Long?>(null) }
+
+    Box(modifier = Modifier.fillMaxSize().background(HiColors.Black)) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // 상단 ▲ 홈 복귀 버튼
+            Box(
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(HiColors.ButtonDark)
+                    .border(1.dp, HiColors.ButtonBorder, RoundedCornerShape(percent = 50))
+                    .clickable(onClick = onHome)
+                    .semantics { contentDescription = "홈으로 돌아가기" }
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "▲ 홈",
+                    style = TextStyle(color = HiColors.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                    maxLines = 1
+                )
+            }
+
+            if (records.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "아직 기록이 없어요",
+                        style = TextStyle(color = HiColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                        maxLines = 1
+                    )
+                }
+            } else {
+                val groups = records.groupBy { it.dateKey }.toList().sortedByDescending { it.first }
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 30.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    groups.forEach { (dateKey, dayRecords) ->
+                        item(key = "header_$dateKey") {
+                            Text(
+                                text = dateKey,
+                                style = TextStyle(color = HiColors.Orange, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, fontFeatureSettings = "tnum"),
+                                maxLines = 1,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 1.dp)
+                            )
+                        }
+                        items(count = dayRecords.size, key = { idx -> dayRecords[idx].id }) { idx ->
+                            val record = dayRecords[idx]
+                            HistoryItem(
+                                record = record,
+                                expanded = expandedId == record.id,
+                                confirmingDelete = confirmId == record.id,
+                                onToggle = {
+                                    if (expandedId == record.id) {
+                                        expandedId = null
+                                        confirmId = null
+                                    } else {
+                                        expandedId = record.id
+                                        confirmId = null
+                                    }
+                                },
+                                onDeleteClick = {
+                                    if (confirmId == record.id) {
+                                        onDelete(record.id)
+                                        expandedId = null
+                                        confirmId = null
+                                    } else {
+                                        confirmId = record.id
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryItem(
+    record: WorkoutRecord,
+    expanded: Boolean,
+    confirmingDelete: Boolean,
+    onToggle: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .width(172.dp)
+            .clip(shape)
+            .background(if (expanded) HiColors.Surface else Color(0xFF141414))
+            .border(1.dp, if (expanded) HiColors.Orange.copy(alpha = 0.6f) else HiColors.ButtonBorder, shape)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = record.timeLabel,
+                        style = TextStyle(color = HiColors.Orange, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = record.mode,
+                        style = TextStyle(color = HiColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 1
+                    )
+                }
+                if (record.detail.isNotEmpty()) {
+                    Text(
+                        text = record.detail,
+                        style = TextStyle(color = HiColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Medium),
+                        maxLines = 1
+                    )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = formatElapsed(record.totalMs),
+                style = TextStyle(color = HiColors.WorkAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                maxLines = 1
+            )
+        }
+
+        if (expanded) {
+            Spacer(Modifier.height(2.dp))
+            if (record.laps.isNotEmpty()) {
+                record.laps.forEachIndexed { index, lap ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = (index + 1).toString().padStart(2, ' '),
+                            style = TextStyle(color = HiColors.Orange, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = lap.name,
+                            style = TextStyle(color = HiColors.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = formatElapsed(lap.lapMs),
+                            style = TextStyle(color = HiColors.WorkAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            maxLines = 1
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "스테이션 랩 기록 없음 (HIIT)",
+                    style = TextStyle(color = HiColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            // 삭제: 1탭 "삭제" → 2탭 "진짜 삭제?" → 삭제 실행
+            val deleteShape = RoundedCornerShape(percent = 50)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(32.dp)
+                    .clip(deleteShape)
+                    .background(if (confirmingDelete) HiColors.RestAccent else HiColors.RestBg)
+                    .border(1.dp, if (confirmingDelete) HiColors.RestAccent else HiColors.RestAccent.copy(alpha = 0.55f), deleteShape)
+                    .clickable(onClick = onDeleteClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (confirmingDelete) "진짜 삭제?" else "삭제",
+                    style = TextStyle(
+                        color = if (confirmingDelete) Color.White else HiColors.RestAccent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1
+                )
             }
         }
     }

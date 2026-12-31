@@ -19,6 +19,10 @@ class WatchFeedback(context: Context) {
     @Volatile
     var soundEnabled: Boolean = true
 
+    /** RACE 설정의 진동 ON/OFF. false면 vibrate/vibrateFinish 호출을 생략한다. */
+    @Volatile
+    var vibrateEnabled: Boolean = true
+
     @Volatile
     private var toneGenerator: ToneGenerator? = null
 
@@ -37,6 +41,7 @@ class WatchFeedback(context: Context) {
     }
 
     fun vibrate(ms: Long = 140L) {
+        if (!vibrateEnabled) return
         try {
             val vibrator = obtainVibrator() ?: return
             val safeMs = ms.coerceIn(20L, 1000L)
@@ -50,6 +55,7 @@ class WatchFeedback(context: Context) {
 
     /** 완료 진동: 파형 2회 연속 진동 */
     fun vibrateFinish() {
+        if (!vibrateEnabled) return
         try {
             val vibrator = obtainVibrator() ?: return
             val timings = longArrayOf(0L, 320L, 130L, 320L)
