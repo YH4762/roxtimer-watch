@@ -35,30 +35,115 @@ enum class RaceMode(val label: String, val shortLabel: String, val stations: Lis
     STRENGTH8("RACE 8", "8-STATION", STRENGTH_STATIONS)
 }
 
+/** 레이스 중 버튼 조작 보호 방식 */
+enum class GuardMode(val label: String, val hint: String) {
+    SLIDE_ALL("전부 밀기", "오른쪽으로 밀어서 실행"),
+    DOUBLE_TAP("두번 탭", "두 번 탭해야 실행 (x2)"),
+    SINGLE_TAP("한번 탭", "한 번 탭하면 바로 실행")
+}
+
+/** 레이스 화면에 표시할 스테이션 (number = 활성 스테이션 기준 1부터, name = 거리 반영 라벨) */
+data class RaceStage(val number: Int, val name: String)
+
 /** RACE 설정 (SharedPreferences "race_settings"에 즉시 저장) */
 data class RaceSettings(
     val mode: RaceMode = RaceMode.FULL16,
     val startStation: Int = 1,
-    val vibrateOn: Boolean = true
+    val runDistanceM: Int = DEFAULT_RUN_DISTANCE_M,
+    val countdownEnabled: Boolean = true,
+    val vibrateEnabled: Boolean = true,
+    /** 전체 16스테이션 각각의 ON/OFF (인덱스 0..15 = RACE_STAGES 순서) */
+    val enabledStations: List<Boolean> = List(FULL_STAGE_COUNT) { true },
+    val guardMode: GuardMode = GuardMode.SLIDE_ALL
 ) {
-    val maxStation: Int get() = mode.stations.size
+    companion object {
+        const val FULL_STAGE_COUNT = 16
+        const val DEFAULT_RUN_DISTANCE_M = 1000
+        val RUN_DISTANCE_OPTIONS: List<Int> = listOf(500, 800, 1000, 1200)
+    }
 
-    fun normalized(): RaceSettings = copy(startStation = startStation.coerceIn(1, maxStation))
-
-    val startStationName: String
-        get() = mode.stations[startStation.coerceIn(1, maxStation) - 1]
-
-    /** 이번 레이스에서 진행할 스테이션 (startStation번부터 마지막까지) */
-    val activeStages: List<String>
-        get() {
-            val s = startStation.coerceIn(1, maxStation)
-            return mode.stations.subList(s - 1, maxStation).toList()
+    /** 현재 모드가 사용하는 전체 스테이션 인덱스(0-based, 16단계 기준) — 근력 8단계는 RUN 제외 */
+    val modeIndices: List<Int>
+        get() = when (mode) {
+            RaceMode.FULL16 -> (0 until FULL_STAGE_COUNT).toList()
+            RaceMode.STRENGTH8 -> (0 until FULL_STAGE_COUNT).filter { it % 2 == 1 }
         }
 
-    /** 홈 RACE 버튼 라벨: "16-STAGE" / "8-STATION", 2번 이상 시작이면 " · FROM #n" */
+    fun isStageEnabled(index: Int): Boolean = enabledStations.getOrElse(index) { true }
+
+    /** 모드 + ON 토글을 통과한 스테이션 인덱스 (시작 스테이션 포함 전체) */
+    val enabledModeIndices: List<Int>
+        get() = modeIndices.filter { isStageEnabled(it) }
+
+    /** 활성 스테이션 수 (시작 스테이션 포함) */
+    val maxStation: Int get() = enabledModeIndices.size
+
+    private fun stageLabel(index: Int): String {
+        val raw = RACE_STAGES.getOrElse(index) { "" }
+        return if (raw.startsWith("RUN")) "$raw · ${runDistanceM}m" else raw
+    }
+
+    val startStationName: String
+        get() {
+            val s = startStation.coerceIn(1, maxStation.coerceAtLeast(1))
+            val idx = enabledModeIndices.getOrNull(s - 1) ?: return ""
+            return stageLabel(idx)
+        }
+
+    /** 이번 레이스에서 진행할 스테이션 (startStation번부터 마지막까지) */
+    val activeStageItems: List<RaceStage>
+        get() {
+            val s = startStation.coerceIn(1, maxStation.coerceAtLeast(1))
+            return enabledModeIndices.drop(s - 1).mapIndexed { i, idx ->
+                RaceStage(number = s + i, name = stageLabel(idx))
+            }
+        }
+
+    /** 스테이션 ON/OFF 토글 — 현재 모드에서 마지막으로 남은 1개는 끌 수 없도록 보호 */
+    fun toggleStation(index: Int): RaceSettings {
+        if (index !in 0 until FULL_STAGE_COUNT) return this
+        val cur = normalized()
+        val list = cur.enabledStations.toMutableList()
+        if (list[index]) {
+            val enabledCount = cur.modeIndices.count { list[it] }
+            if (enabledCount <= 1) return cur
+            list[index] = false
+        } else {
+            list[index] = true
+        }
+        return cur.copy(enabledStations = list).normalized()
+    }
+
+    fun normalized(): RaceSettings {
+        val fixed = List(FULL_STAGE_COUNT) { i -> enabledStations.getOrElse(i) { true } }
+        val modeIdx = when (mode) {
+            RaceMode.FULL16 -> (0 until FULL_STAGE_COUNT).toList()
+            RaceMode.STRENGTH8 -> (0 until FULL_STAGE_COUNT).filter { it % 2 == 1 }
+        }
+        val safeEnabled = if (modeIdx.none { fixed[it] }) {
+            // 모드에 해당하는 스테이션이 하나도 없으면 첫 스테이션 1개만 켠다
+            fixed.toMutableList().also { m -> m[modeIdx.first()] = true }
+        } else {
+            fixed
+        }
+        val max = modeIdx.count { safeEnabled[it] }.coerceAtLeast(1)
+        val safeStart = startStation.coerceIn(1, max)
+        val safeDistance = if (runDistanceM in RUN_DISTANCE_OPTIONS) runDistanceM else DEFAULT_RUN_DISTANCE_M
+        return copy(
+            startStation = safeStart,
+            runDistanceM = safeDistance,
+            enabledStations = safeEnabled
+        )
+    }
+
+    /** 홈 RACE 버튼 부제: 활성 스테이션 수 + 거리/시작 반영 (예: "16-STAGE · 1000m", "12-STAGE · 1000m") */
     fun homeRaceLabel(): String {
-        val s = startStation.coerceIn(1, maxStation)
-        return if (s > 1) "${mode.shortLabel} · FROM #$s" else mode.shortLabel
+        val s = normalized()
+        return if (s.startStation > 1) {
+            "${s.maxStation}-STAGE · FROM #${s.startStation}"
+        } else {
+            "${s.maxStation}-STAGE · ${s.runDistanceM}m"
+        }
     }
 }
 
@@ -67,18 +152,29 @@ object RacePrefs {
     private const val KEY_MODE = "mode"
     private const val KEY_START = "start_station"
     private const val KEY_VIBRATE = "vibrate_on"
+    private const val KEY_RUN_DISTANCE = "run_distance_m"
+    private const val KEY_COUNTDOWN = "countdown_enabled"
+    private const val KEY_GUARD_MODE = "guard_mode"
+    private const val KEY_ENABLED_MASK = "enabled_mask"
 
     fun load(context: Context): RaceSettings {
         return try {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val modeName = prefs.getString(KEY_MODE, RaceMode.FULL16.name)
             val mode = RaceMode.values().firstOrNull { it.name == modeName } ?: RaceMode.FULL16
-            val start = prefs.getInt(KEY_START, 1).coerceIn(1, mode.stations.size)
+            val mask = prefs.getInt(KEY_ENABLED_MASK, 0xFFFF)
+            val enabled = List(RaceSettings.FULL_STAGE_COUNT) { i -> ((mask shr i) and 1) == 1 }
+            val guardName = prefs.getString(KEY_GUARD_MODE, GuardMode.SLIDE_ALL.name)
+            val guard = GuardMode.values().firstOrNull { it.name == guardName } ?: GuardMode.SLIDE_ALL
             RaceSettings(
                 mode = mode,
-                startStation = start,
-                vibrateOn = prefs.getBoolean(KEY_VIBRATE, true)
-            )
+                startStation = prefs.getInt(KEY_START, 1),
+                runDistanceM = prefs.getInt(KEY_RUN_DISTANCE, RaceSettings.DEFAULT_RUN_DISTANCE_M),
+                countdownEnabled = prefs.getBoolean(KEY_COUNTDOWN, true),
+                vibrateEnabled = prefs.getBoolean(KEY_VIBRATE, true),
+                enabledStations = enabled,
+                guardMode = guard
+            ).normalized()
         } catch (_: Throwable) {
             RaceSettings()
         }
@@ -87,11 +183,17 @@ object RacePrefs {
     fun save(context: Context, settings: RaceSettings) {
         try {
             val normalized = settings.normalized()
+            var mask = 0
+            normalized.enabledStations.forEachIndexed { i, on -> if (on) mask = mask or (1 shl i) }
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY_MODE, normalized.mode.name)
                 .putInt(KEY_START, normalized.startStation)
-                .putBoolean(KEY_VIBRATE, normalized.vibrateOn)
+                .putInt(KEY_RUN_DISTANCE, normalized.runDistanceM)
+                .putBoolean(KEY_COUNTDOWN, normalized.countdownEnabled)
+                .putBoolean(KEY_VIBRATE, normalized.vibrateEnabled)
+                .putString(KEY_GUARD_MODE, normalized.guardMode.name)
+                .putInt(KEY_ENABLED_MASK, mask)
                 .apply()
         } catch (_: Throwable) {
             // 저장 실패해도 앱 동작에는 영향 없음
@@ -123,12 +225,10 @@ data class SummaryData(
 /**
  * RACE 타이머: SystemClock.elapsedRealtime() 기반 절대시각 타이머.
  * 일시정지 시 누적 시간을 저장하므로 화면이 꺼졌다 켜지거나 백그라운드에 다녀와도 시간이 정확합니다.
- * stages: 이번 레이스에서 진행할 스테이션 목록(시작 스테이션부터 끝까지),
- * startStation: 시작 스테이션 번호(1부터) — 랩의 stage 번호 표시에 사용.
+ * stages: 이번 레이스에서 진행할 스테이션 목록(시작 스테이션부터 끝까지, 번호·라벨 포함).
  */
 class RaceTimerState(
-    val stages: List<String>,
-    val startStation: Int = 1
+    val stages: List<RaceStage>
 ) {
     var stageIndex by mutableIntStateOf(0)
     var paused by mutableStateOf(false)
@@ -158,10 +258,11 @@ class RaceTimerState(
     fun recordLap(now: Long): Boolean {
         val total = elapsed(now)
         val lapMs = (total - lastLapTotalMs).coerceAtLeast(0L)
+        val stage = stages[stageIndex]
         laps.add(
             Lap(
-                stage = startStation + stageIndex,
-                name = stages[stageIndex],
+                stage = stage.number,
+                name = stage.name,
                 lapMs = lapMs,
                 totalMs = total
             )

@@ -64,7 +64,7 @@ fun HiTimerApp() {
 
     SideEffect {
         feedback.soundEnabled = soundOn
-        feedback.vibrateEnabled = raceSettings.vibrateOn
+        feedback.vibrateEnabled = raceSettings.vibrateEnabled
     }
 
     Box(modifier = Modifier.fillMaxSize().background(HiColors.Black)) {
