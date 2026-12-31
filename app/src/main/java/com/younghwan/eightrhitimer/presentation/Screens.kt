@@ -1814,7 +1814,7 @@ private fun HistoryItem(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = lap.stage.toString().padStart(2, ' '),
+                                text = (index + 1).toString().padStart(2, ' '),
                                 style = TextStyle(
                                     color = HiColors.TextBright,
                                     fontSize = 12.sp,
