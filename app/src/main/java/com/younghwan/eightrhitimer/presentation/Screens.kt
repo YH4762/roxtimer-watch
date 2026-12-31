@@ -482,7 +482,7 @@ fun RaceScreen(
                                 totalMs = timer.laps.lastOrNull()?.totalMs ?: timer.elapsed(t),
                                 title = "${config.mode.shortLabel} RACE",
                                 subtitle = if (startStation > 1) {
-                                    "${stages.size}스테이션 완주 · #$startStation부터"
+                                    "${stages.size}스테이션 완주 · #${startStation}부터"
                                 } else {
                                     "${stages.size}스테이션 완주"
                                 },
