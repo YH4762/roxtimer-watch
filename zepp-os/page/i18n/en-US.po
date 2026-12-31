@@ -1,0 +1,119 @@
+msgid "appTitle"
+msgstr "8R HI TIMER"
+
+msgid "race"
+msgstr "RACE"
+
+msgid "raceSub"
+msgstr "16-STAGE HYBRID RACE"
+
+msgid "hiit"
+msgstr "HIIT"
+
+msgid "hiitSub"
+msgstr "8 ROUNDS INTERVAL"
+
+msgid "setupRace"
+msgstr "RACE SET"
+
+msgid "history"
+msgstr "HISTORY"
+
+msgid "setupHiit"
+msgstr "HIIT SET"
+
+msgid "raceSetupTitle"
+msgstr "RACE SETUP"
+
+msgid "hiitSetupTitle"
+msgstr "HIIT SETUP"
+
+msgid "rowMode"
+msgstr "Mode"
+
+msgid "rowDistance"
+msgstr "Run distance"
+
+msgid "rowStart"
+msgstr "Start stage"
+
+msgid "rowCountdown"
+msgstr "3-2-1 countdown"
+
+msgid "rowRounds"
+msgstr "Rounds"
+
+msgid "rowWork"
+msgstr "Work (sec)"
+
+msgid "rowRest"
+msgstr "Rest (sec)"
+
+msgid "valFull"
+msgstr "16 stages"
+
+msgid "valWorkOnly"
+msgstr "8 stations"
+
+msgid "valOn"
+msgstr "ON"
+
+msgid "valOff"
+msgstr "OFF"
+
+msgid "setupHint"
+msgstr "UP/DOWN move · SELECT change · BACK save"
+
+msgid "paused"
+msgstr "PAUSED"
+
+msgid "finish"
+msgstr "FINISH"
+
+msgid "go"
+msgstr "GO!"
+
+msgid "nextPrefix"
+msgstr "NEXT  "
+
+msgid "totalPrefix"
+msgstr "TOTAL  "
+
+msgid "lastStage"
+msgstr "LAST STAGE"
+
+msgid "timerHint"
+msgstr "SELECT pause · DOWN next · BACK home"
+
+msgid "countdownHint"
+msgstr "SELECT x2 or double tap: GO!"
+
+msgid "pausedHint"
+msgstr "SELECT resume · DOWN finish · BACK home"
+
+msgid "finishHint"
+msgstr "Saved · SELECT home"
+
+msgid "savedLabel"
+msgstr "Saved to history"
+
+msgid "historyTitle"
+msgstr "HISTORY"
+
+msgid "noRecords"
+msgstr "No records yet"
+
+msgid "historyHint"
+msgstr "SELECT select · twice delete · BACK home"
+
+msgid "confirmDelete"
+msgstr "Again: delete"
+
+msgid "stageRun"
+msgstr "RUN"
+
+msgid "stageWork"
+msgstr "WORK"
+
+msgid "stageRest"
+msgstr "REST"

@@ -1,0 +1,17 @@
+{
+  "name": "8r-hi-timer-zepp",
+  "version": "1.0.0",
+  "description": "8R Hi Timer - Zepp OS mini program for Amazfit T-Rex 3 Pro (44mm)",
+  "main": "app.js",
+  "private": true,
+  "scripts": {
+    "build": "zeus build",
+    "dev": "zeus dev",
+    "preview": "zeus preview"
+  },
+  "author": "Younghwan Choi",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@zeppos/device-types": "^3.0.0"
+  }
+}

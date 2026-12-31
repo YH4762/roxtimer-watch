@@ -1,0 +1,119 @@
+msgid "appTitle"
+msgstr "8R하이타이머"
+
+msgid "race"
+msgstr "RACE"
+
+msgid "raceSub"
+msgstr "16스테이지 하이브리드 레이스"
+
+msgid "hiit"
+msgstr "HIIT"
+
+msgid "hiitSub"
+msgstr "8라운드 인터벌"
+
+msgid "setupRace"
+msgstr "RACE 설정"
+
+msgid "history"
+msgstr "기록"
+
+msgid "setupHiit"
+msgstr "HIIT 설정"
+
+msgid "raceSetupTitle"
+msgstr "RACE 설정"
+
+msgid "hiitSetupTitle"
+msgstr "HIIT 설정"
+
+msgid "rowMode"
+msgstr "모드"
+
+msgid "rowDistance"
+msgstr "러닝 거리"
+
+msgid "rowStart"
+msgstr "시작 스테이지"
+
+msgid "rowCountdown"
+msgstr "3-2-1 카운트다운"
+
+msgid "rowRounds"
+msgstr "라운드"
+
+msgid "rowWork"
+msgstr "운동(초)"
+
+msgid "rowRest"
+msgstr "휴식(초)"
+
+msgid "valFull"
+msgstr "16스테이지"
+
+msgid "valWorkOnly"
+msgstr "근력 8개"
+
+msgid "valOn"
+msgstr "켜짐"
+
+msgid "valOff"
+msgstr "꺼짐"
+
+msgid "setupHint"
+msgstr "UP/DOWN 이동 · SELECT 변경 · BACK 저장"
+
+msgid "paused"
+msgstr "일시정지"
+
+msgid "finish"
+msgstr "완료"
+
+msgid "go"
+msgstr "GO!"
+
+msgid "nextPrefix"
+msgstr "다음  "
+
+msgid "totalPrefix"
+msgstr "총  "
+
+msgid "lastStage"
+msgstr "마지막 스테이지"
+
+msgid "timerHint"
+msgstr "SELECT 일시정지 · DOWN 다음 · BACK 홈"
+
+msgid "countdownHint"
+msgstr "SELECT 2회 또는 더블탭: GO!"
+
+msgid "pausedHint"
+msgstr "SELECT 계속 · DOWN 종료 · BACK 홈"
+
+msgid "finishHint"
+msgstr "저장됨 · SELECT 홈"
+
+msgid "savedLabel"
+msgstr "기록에 저장됨"
+
+msgid "historyTitle"
+msgstr "기록"
+
+msgid "noRecords"
+msgstr "기록이 없습니다"
+
+msgid "historyHint"
+msgstr "SELECT 선택 · 2회 삭제 · BACK 홈"
+
+msgid "confirmDelete"
+msgstr "한 번 더: 삭제"
+
+msgid "stageRun"
+msgstr "러닝"
+
+msgid "stageWork"
+msgstr "운동"
+
+msgid "stageRest"
+msgstr "휴식"
