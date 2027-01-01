@@ -29,12 +29,14 @@ Page({
     draft: null,
     rowBg: [],
     rowValue: [],
+    rowLabel: [],
   },
   onInit() {
     this.state.focus = 0
     this.state.draft = loadSettings()
     this.state.rowBg = []
     this.state.rowValue = []
+    this.state.rowLabel = []
   },
   build() {
     createWidget(widget.FILL_RECT, { x: 0, y: 0, w: px(466), h: px(466), color: COLORS.BG })
@@ -77,6 +79,7 @@ Page({
         text: labels[i],
       })
       label.setEnable(false)
+      this.state.rowLabel.push(label)
       const value = createWidget(widget.TEXT, {
         x: px(ROW_X + 160),
         y: px(y + 8),
@@ -153,6 +156,9 @@ Page({
         w: px(ROW_W),
         h: px(ROW_H),
         color: i === this.state.focus ? COLORS.ACCENT : COLORS.CARD,
+      })
+      this.state.rowLabel[i].setProperty(prop.MORE, {
+        color: i === this.state.focus ? COLORS.TEXT : COLORS.SOFT,
       })
       this.state.rowValue[i].setProperty(prop.MORE, { text: this.valueText(i) })
     }

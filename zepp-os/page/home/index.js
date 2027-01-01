@@ -24,10 +24,12 @@ Page({
   state: {
     focus: 0,
     cards: [],
+    subTexts: [],
   },
   onInit() {
     this.state.focus = 0
     this.state.cards = []
+    this.state.subTexts = []
   },
   build() {
     createWidget(widget.FILL_RECT, { x: 0, y: 0, w: px(466), h: px(466), color: COLORS.BG })
@@ -80,6 +82,7 @@ Page({
       text: t('raceSub'),
     })
     raceSub.setEnable(false)
+    this.state.subTexts.push(raceSub)
     raceCard.addEventListener(event.CLICK_UP, () => this.startMode('RACE'))
 
     const hiitCard = createWidget(widget.FILL_RECT, {
@@ -116,6 +119,7 @@ Page({
       text: t('hiitSub'),
     })
     hiitSub.setEnable(false)
+    this.state.subTexts.push(hiitSub)
     hiitCard.addEventListener(event.CLICK_UP, () => this.startMode('HIIT'))
 
     this.state.cards = [raceCard, hiitCard]
@@ -178,6 +182,13 @@ Page({
         h: px(CARD_H),
         color: color,
       })
+      // sub label: white on the orange focused card, neutral grey otherwise
+      const sub = this.state.subTexts[i]
+      if (sub) {
+        sub.setProperty(prop.MORE, {
+          color: i === this.state.focus ? COLORS.TEXT : COLORS.MUTED,
+        })
+      }
     }
   },
   startMode(mode) {
