@@ -9,7 +9,7 @@ Date: 2027-01-01 (KST) · Prepared by Pickle (감귤포메팀 PM) · Target: Ama
 | Check | Result |
 | --- | --- |
 | Manifest vs official schema `docs.zepp.com/schemas/app.schema.json` | **VALID** (`app.json`) — design-doc draft also passes the schema but carries the non-schema field `dw` and mixed `platforms` entries that break the build (see §2) |
-| `zeus build` (Zeus CLI v1.10.3, Node v22.20.0) | **PASS** — produced `dist/1000001-8R_Hi_Timer-1.0.0-*.zab` (224,861 bytes), 6 JS bundles compiled, icon resized to 124×124, 2 PNGs converted |
+| `zeus build` (Zeus CLI v1.10.3, Node v22.20.0) | **PASS** — produced `dist/1145690-8R_Hi_Timer-1.0.0-20270101100426.zab` (203,128 bytes). Packed `device.zip` → `app.json`: `appId=1145690`, platforms `10682625`/`10682627` only; `assets/icon.png` 124×124 (new 8R icon, transparent outside circle, 0 near-black pixels); 6 JS bundles compiled, 2 PNGs converted |
 | Official pre-publish checker (`zepp-health/zeppos-skills` → `pre_publish_check.mjs`) | **release_ready=true**, hard_block=0, policy_block=0, warning=0, manual_review=2 (Console privacy disclosure, Console screenshots/qualification) |
 | `node --check` ESM parse of every JS file | **11/11 PASS** (`app.js`, `lib/*` ×5, `page/*/index.js` ×5) |
 | Engine unit tests (fake clock, no simulator) | **79/79 PASS** — countdown 3-2-1 → GO! 420 ms, RACE lap & splits, pause exclusion, HIIT auto-advance, long-gap catch-up, skip, finishNow, settings clamps, record shape |
@@ -35,7 +35,7 @@ Date: 2027-01-01 (KST) · Prepared by Pickle (감귤포메팀 PM) · Target: Ama
 | --- | --- | --- | --- |
 | 1 | §3 `app.json` `platforms` | Mixed `{ "st": "r", "dw": 466 }` with device entries. `dw` is not an `app.json` field (designWidth belongs to the target), `sr` is missing. With this draft `zeus build` fails: *"The icon in app.json is empty or the image does not exist"*. | Two entries `{ name, deviceSource, st: "r", sr: "w466" }` for 10682625 / 10682627, `designWidth: 466` at target level. Build passes. |
 | 2 | §2 `assets/r466/` + target key `trex3pro-44` | Zeus resolves assets by target key: with `deviceSource` entries the folder must be `assets/<targetKey>/` (with `st`/`sr`-only entries it is `assets/<targetKey>.<st>/`). `assets/r466/` is never found. | Folders renamed to `assets/trex3pro-44/` (`icon.png`, `mascot_sprint.png`). |
-| 3 | §2 icon spec "324×324 or 466×466" | Confused with watchface preview (314×314). Official app icon: **124×124** PNG with transparent safe area; `zeus build` auto-resizes `icon.png` to 124. Store icon: **240×240** PNG. | `assets/trex3pro-44/icon.png` (192×192 source → resized by build) and `store-icon-240.png`. |
+| 3 | §2 icon spec "324×324 or 466×466" | Confused with watchface preview (314×314). Official app icon: **124×124** PNG with transparent safe area; `zeus build` auto-resizes `icon.png` to 124. Store icon: **240×240** PNG. | `assets/trex3pro-44/icon.png` (124×124 RGBA, new 8R typographic icon — zeus keeps it as-is) and `store-icon-240.png` (240×240). |
 | 4 | §5 `KEY_SHORTCUT` → SELECT | `KEY_SHORTCUT` belongs to 2/3-key devices; T-Rex 3 Pro 44 (sport_40) emits `KEY_SELECT`. Also `offKey()` takes **no arguments**, `onKey` callback must return a boolean. | `page/*/index.js` handle `KEY_UP/DOWN/SELECT/BACK` on `KEY_EVENT_CLICK`, return `true` to consume, call `offKey()` with no args. |
 | 5 | §6.2 `haptic.js` | Uses `VIBRATOR_SCENE_SHORT_LIGHT` without importing it; imports `VIBRATOR_SCENE_SHORT_MIDDLE` unused. | Explicit import; `start({ mode })` object kept (required — a bare constant is ignored). |
 | 6 | §6.3 power | Only lists `setPageBrightTime` / `pauseDropWristScreenOff`; no reset calls. | `resetDropWristScreenOff()` + `resetPageBrightTime()` on finish and in `onDestroy`; bright time renewed every 30 s while running. |
@@ -44,7 +44,7 @@ Date: 2027-01-01 (KST) · Prepared by Pickle (감귤포메팀 PM) · Target: Ama
 | 9 | §6.1 HIIT stage list | Not specified whether the last round ends with a rest. | Rest only between rounds (`rounds + (rounds-1)` intervals when rest > 0), total = rounds×work + (rounds-1)×rest. |
 | 10 | §5 UP in RUNNING | "previous stage after confirm **or** view/brightness switch" — ambiguous. | Skeleton maps UP in RUNNING to toggling the always-on screen; documented in README. |
 | 11 | §3 `apiVersion` 4.2/4.2 | Device API_LEVEL is 5.0 in the current table; `minVersion: "3.0"` used. | `compatible "4.2"`, `target "5.0"`, `minVersion "3.0"`. |
-| 12 | appId `1000001` | Placeholder; Console issues the real id and the package must carry it. | Left as placeholder and flagged as owner decision. |
+| 12 | appId `1000001` | Placeholder; Console issues the real id and the package must carry it. | Replaced with the Console-issued **`appId 1145690`** (2027-01-01); rebuilt and verified inside the `.zab`. |
 
 Trademark scan: the design doc had **0** forbidden marks. The Muse store copy had them in 3 places (an internal
 warning line, a Reddit heading, and one Korean community line) — cleaned in `STORE_COPY.md §6`; the full
@@ -101,7 +101,7 @@ zeus login                   # Zepp developer account (needed for preview only)
 ## 4. Zepp Developer Console — registration & submission checklist
 
 1. **Account**: Zepp account + developer onboarding at https://console.zepp.com (individual developer is fine for free apps).
-2. **Create App** → name `8R Hi Timer` → copy the issued **appId** into `app.json` (`app.appId`) → `zeus build`.
+2. **Create App** — done 2027-01-01: `8R Hi Timer`, **appId `1145690`** (status Ready for Submission) is already in `app.json` → `zeus build` produces `dist/1145690-…zab`.
 3. **Package**: upload the freshly built `.zab` (appId inside must match the console entry).
 4. **Country/region**: select listing regions (KR + global; US/UK etc.).
 5. **Category**: standard Mini Program — Health & Fitness / Sports. Do **not** select Workout Extension
@@ -109,9 +109,10 @@ zeus login                   # Zepp developer account (needed for preview only)
 6. **Supported devices**: auto-recognised from the package (T-Rex 3 Pro 44mm via deviceSource 10682625 / 10682627).
 7. **Languages**: English (`en-US`, default) + Korean (`ko-KR`); name, short & long description, screenshots all
    in both languages, and packaged i18n app names match (`8R Hi Timer` / `8R하이타이머`).
-8. **Store icon**: `store-icon-240.png` — 240×240 PNG, circular, transparent outside the circle.
-   ⚠️ The source asset has a pure-black interior disc; the icon guideline discourages a solid-black backplate.
-   Either replace it with a new `8R` icon or accept the risk (owner decision).
+8. **Store icon**: `store-icon-240.png` — 240×240 RGBA PNG, circular, transparent outside the circle.
+   New `8R` typographic icon (electric orange `#FF6B00` → deep burnt orange `#B83800` gradient disc, white bold `8R`,
+   white stopwatch ring + crown) — replaces the old black-disc mascot icon, so the solid-black backplate concern is gone.
+   Watch icon: `assets/trex3pro-44/icon.png` (124×124 RGBA, same design).
 9. **Screenshots**: 3+ × 360×360 PNG, real UI, transparent circular silhouette, text in listing language.
    None captured yet (need simulator/device capture).
 10. **Privacy statement**: paste `STORE_COPY.md §5` (offline, no data collection, LocalStorage on device only).
@@ -128,8 +129,10 @@ zeus login                   # Zepp developer account (needed for preview only)
 
 ## 5. Owner decisions (영환님)
 
-1. **appId** — create the Mini Program entry in the Zepp Console and give Pickle the issued id (replaces `1000001`,
-   rebuild + upload).
-2. **10682624 (Mainland China variant)** — include in `platforms` or not.
-3. **Store text & assets** — approve `STORE_COPY.md`; pick a support e-mail; approve/capture the 4 screenshots;
-   decide whether to keep the mascot icon or draw the `8R` typography icon.
+Resolved 2027-01-01:
+1. **appId** — `1145690` issued in the Zepp Console and applied in `app.json`; rebuilt `.zab` and uploaded to Drive.
+2. **10682624 (Mainland China variant)** — excluded; only the global `10682625` / `10682627` are declared.
+3. **Icon** — new `8R` typographic icon (orange gradient disc, white `8R`, stopwatch ring + crown) replaces the mascot icon.
+
+Still pending:
+4. **Store text & assets** — approve `STORE_COPY.md`; pick a support e-mail; approve/capture the 4 screenshots 360×360.

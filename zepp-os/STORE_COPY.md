@@ -68,7 +68,7 @@ Built by a hybrid athlete, for hybrid athletes.
 | `defaultLanguage` | `en-US` |
 | Category | Health & Fitness / Sports (standard Mini Program, no Workout Extension badge) |
 | Languages | English (`en-US`), Korean (`ko-KR`) |
-| Store icon | `store-icon-240.png` (240×240 PNG, circular, transparent outside the circle) |
+| Store icon | `store-icon-240.png` (240×240 PNG, circular, transparent outside the circle — new `8R` typographic icon) |
 | Screenshots | 3+ × 360×360 PNG, transparent circular silhouette, real UI, text in listing language |
 | Privacy statement | see §5 |
 | Calling permissions | `device:os.local_storage` only (no network permission) |
@@ -82,7 +82,7 @@ Built by a hybrid athlete, for hybrid athletes.
 
 ## 4. Icon / screenshot copy
 
-- **Icon**: orange ring + sprint mascot (`assets/trex3pro-44/icon.png` → `store-icon-240.png`, derived from the Wear OS v3 launcher icon). The earlier copy direction ("volt-yellow bold `8R` typography on black") does not match this asset; keep the mascot icon and adjust the store screenshots to it, or draw a new `8R` icon — owner choice.
+- **Icon**: new `8R` typographic icon (approved by the owner 2027-01-01) — electric orange `#FF6B00` → deep burnt orange `#B83800` gradient disc, white bold `8R`, thin white stopwatch ring with crown, transparent outside the circle. `assets/trex3pro-44/icon.png` (124×124 watch icon) and `store-icon-240.png` (240×240 store icon) share the same design. It replaced the old black-disc mascot icon, which risked the "solid black backplate" guideline.
 - Screenshot 1 (main): **"8 ROUNDS. ONE TIMER."** + home screen (RACE / HIIT cards)
 - Screenshot 2 (RACE): **"16 STAGES, ONE TAP EACH"** + RACE setup / timer screen (`STAGE 1/16 RUN 1000m`)
 - Screenshot 3 (HIIT): **"8 × 40s / 20s — YOUR INTERVALS, YOUR RULES"** + HIIT setup screen

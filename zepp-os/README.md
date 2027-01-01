@@ -19,7 +19,8 @@ verified/finished by Pickle on 2027-01-01.
 | `app.json` — manifest | design doc §3 draft, **corrected** (see CHECKLIST.md) |
 | `page/home`, `page/race_setup`, `page/hiit_setup`, `page/timer`, `page/history` | design doc §2/§4/§5 page list + layout; screen code filled in as a runnable skeleton |
 | `lib/i18n.js`, `page/i18n/*.po` | design doc §2 `lib/i18n.js` + filled in (en / ko) |
-| `assets/trex3pro-44/icon.png`, `mascot_sprint.png` | copied from the Wear OS v3 assets (`ic_launcher_round.png`, `ic_launcher_foreground.png`) |
+| `assets/trex3pro-44/icon.png` | new `8R` typographic icon (orange gradient disc, 124×124 RGBA, drawn by Pickle on 2027-01-01) |
+| `assets/trex3pro-44/mascot_sprint.png` | copied from the Wear OS v3 assets (`ic_launcher_foreground.png`) — kept as-is |
 | `STORE_COPY.md`, `CHECKLIST.md` | Pickle verification output (trademark-cleaned store copy from Muse doc, release checklist) |
 
 ## Structure
@@ -43,9 +44,9 @@ page/
   history/index.js       latest 5 of up to 100 records, two-tap delete
   i18n/en-US.po, ko-KR.po
 assets/trex3pro-44/
-  icon.png               app icon (resized to 124×124 by zeus build)
+  icon.png               app icon, 124×124 RGBA (new 8R typographic icon; zeus build keeps it as-is)
   mascot_sprint.png      sprint mascot (Wear OS v3 asset, not yet drawn in UI)
-store-icon-240.png       console store icon (240×240)
+store-icon-240.png       console store icon, 240×240 RGBA (same 8R icon)
 ```
 
 ## Build & test
@@ -62,8 +63,9 @@ zeus login             # Zepp developer account (needed for preview)
 zeus preview           # QR code → Zepp App → Profile → bound device → Developer Mode → scan
 ```
 
-`appId` in `app.json` is the placeholder `1000001`. It must be replaced with the id issued by
-Zepp Developer Console (https://console.zepp.com → Application Services → Mini Program → Create App) before upload.
+`appId` in `app.json` is **`1145690`** — the id issued by Zepp Developer Console for `8R Hi Timer`
+(2027-01-01, status `Ready for Submission`). `deviceSource` covers only the global T-Rex 3 Pro (44mm)
+variants `10682625` / `10682627` (China variant `10682624` excluded).
 
 ### Logic tests (no simulator needed)
 
@@ -88,12 +90,17 @@ The harness is kept out of the `.zab` (only `app.json`, pages, assets and locale
 
 Screen: double tap during countdown also jumps straight to GO! (design §6.1).
 
-## Pending owner decisions
+## Owner decisions
 
-1. **appId** — Console-issued id replaces `1000001`, then rebuild `.zab` and upload.
-2. **10682624 (Mainland China variant)** — include or not in `platforms`.
-3. **Store copy approval** — `STORE_COPY.md` (also needs a support e-mail address and 3+ screenshots 360×360).
-4. **Paid or free** — the official Zepp paid channel currently requires a certified corporate developer;
+Resolved (2027-01-01):
+1. **appId** — `1145690` applied in `app.json`, rebuilt (`dist/1145690-8R_Hi_Timer-1.0.0-*.zab`) and uploaded to Drive.
+2. **10682624 (Mainland China variant)** — excluded; only the global `10682625` / `10682627` entries are declared.
+3. **Icon** — replaced the black-disc mascot icon with the new `8R` typographic icon (electric orange `#FF6B00`
+   → deep burnt orange `#B83800` gradient disc, white bold `8R`, stopwatch ring + crown, transparent outside the circle).
+
+Still pending:
+4. **Store copy approval** — `STORE_COPY.md` (also needs a support e-mail address and 3+ screenshots 360×360).
+5. **Paid or free** — the official Zepp paid channel currently requires a certified corporate developer;
    individual developers publish free Mini Programs (in-app unlock e.g. KiezelPay needs disclosure).
 
 See `CHECKLIST.md` for the full verification result and release checklist.
