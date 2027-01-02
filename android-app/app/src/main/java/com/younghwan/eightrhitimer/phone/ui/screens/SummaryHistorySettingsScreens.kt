@@ -37,12 +37,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.younghwan.eightrhitimer.phone.BuildConfig
+import com.younghwan.eightrhitimer.phone.R
 import com.younghwan.eightrhitimer.phone.core.AppSettings
+import com.younghwan.eightrhitimer.phone.core.MAX_HISTORY_RECORDS
 import com.younghwan.eightrhitimer.phone.core.SummaryData
+import com.younghwan.eightrhitimer.phone.core.SummaryKind
 import com.younghwan.eightrhitimer.phone.core.WorkoutRecord
 import com.younghwan.eightrhitimer.phone.core.formatElapsed
 import com.younghwan.eightrhitimer.phone.ui.components.ScreenTopBar
@@ -73,10 +77,14 @@ fun SummaryScreen(
                     color = TimerPalette.Orange
                 )
                 Spacer(modifier = Modifier.height(6.dp))
+                val titleRes = when (summary.kind) {
+                    SummaryKind.RACE -> if (summary.completed) R.string.summary_race_complete else R.string.summary_race_stopped
+                    SummaryKind.HIIT -> if (summary.completed) R.string.summary_hiit_complete else R.string.summary_hiit_stopped
+                }
                 Text(
-                    text = summary.title,
+                    text = stringResource(titleRes),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = TimerPalette.TextPrimary
+                    color = if (summary.completed) TimerPalette.TextPrimary else TimerPalette.GoYellow
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -109,7 +117,12 @@ fun SummaryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("구간", style = MaterialTheme.typography.labelMedium, color = TimerPalette.TextMuted, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.summary_column_segment),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TimerPalette.TextMuted,
+                        modifier = Modifier.weight(1f)
+                    )
                     Text("LAP", style = MaterialTheme.typography.labelMedium, color = TimerPalette.TextMuted, modifier = Modifier.width(68.dp))
                     Text("TOTAL", style = MaterialTheme.typography.labelMedium, color = TimerPalette.TextMuted, modifier = Modifier.width(68.dp))
                 }
@@ -119,7 +132,11 @@ fun SummaryScreen(
 
                 if (summary.laps.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("기록된 랩이 없습니다", style = MaterialTheme.typography.bodyMedium, color = TimerPalette.TextMuted)
+                        Text(
+                            stringResource(R.string.summary_laps_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TimerPalette.TextMuted
+                        )
                     }
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,7 +183,11 @@ fun SummaryScreen(
                 border = BorderStroke(1.dp, TimerPalette.Outline),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TimerPalette.TextPrimary)
             ) {
-                Text("기록 보기", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.summary_view_history),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
             Button(
                 onClick = onHome,
@@ -179,7 +200,11 @@ fun SummaryScreen(
                     contentColor = TimerPalette.Background
                 )
             ) {
-                Text("홈으로", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    stringResource(R.string.summary_go_home),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
         }
     }
@@ -198,7 +223,7 @@ fun HistoryScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenTopBar(
-            title = "운동 기록 (${records.size}/100)",
+            title = stringResource(R.string.history_title, records.size, MAX_HISTORY_RECORDS),
             onBack = onBack
         )
 
@@ -208,7 +233,7 @@ fun HistoryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "저장된 운동 기록이 없습니다.",
+                    text = stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TimerPalette.TextMuted
                 )
@@ -247,7 +272,11 @@ fun HistoryScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${record.mode} · ${record.timeLabel}",
+                                            text = if (record.completed) {
+                                                "${record.mode} · ${record.timeLabel}"
+                                            } else {
+                                                "${record.mode} · ${record.timeLabel} · ${stringResource(R.string.history_badge_stopped)}"
+                                            },
                                             style = MaterialTheme.typography.titleMedium,
                                             color = TimerPalette.TextPrimary
                                         )
@@ -267,7 +296,7 @@ fun HistoryScreen(
                                     IconButton(onClick = { deleteTarget = record }) {
                                         Icon(
                                             imageVector = Icons.Default.Delete,
-                                            contentDescription = "기록 삭제",
+                                            contentDescription = stringResource(R.string.cd_delete_record),
                                             tint = TimerPalette.TextMuted
                                         )
                                     }
@@ -310,10 +339,15 @@ fun HistoryScreen(
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
             containerColor = TimerPalette.SurfaceElevated,
-            title = { Text("기록 삭제", color = TimerPalette.TextPrimary) },
+            title = { Text(stringResource(R.string.history_delete_title), color = TimerPalette.TextPrimary) },
             text = {
                 Text(
-                    text = "${target.dateKey} ${target.timeLabel} (${target.mode}) 기록을 삭제할까요?",
+                    text = stringResource(
+                        R.string.history_delete_message,
+                        target.dateKey,
+                        target.timeLabel,
+                        target.mode
+                    ),
                     color = TimerPalette.TextSecondary
                 )
             },
@@ -324,12 +358,12 @@ fun HistoryScreen(
                         deleteTarget = null
                     }
                 ) {
-                    Text("삭제", color = TimerPalette.DangerRed, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_delete), color = TimerPalette.DangerRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) {
-                    Text("취소", color = TimerPalette.TextSecondary)
+                    Text(stringResource(R.string.action_cancel), color = TimerPalette.TextSecondary)
                 }
             }
         )
@@ -344,7 +378,7 @@ fun SettingsScreen(
     onOpenHistory: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenTopBar(title = "설정", onBack = onBack)
+        ScreenTopBar(title = stringResource(R.string.settings_title), onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -355,21 +389,21 @@ fun SettingsScreen(
         ) {
             SettingsCard {
                 Text(
-                    text = "알림",
+                    text = stringResource(R.string.settings_section_alerts),
                     style = MaterialTheme.typography.labelMedium,
                     color = TimerPalette.Orange
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ToggleRow(
-                    label = "사운드 알림",
-                    subtitle = "카운트다운·전환·완료 비프음 (합성음)",
+                    label = stringResource(R.string.settings_sound_label),
+                    subtitle = stringResource(R.string.settings_sound_hint),
                     checked = appSettings.soundEnabled,
                     onCheckedChange = { on -> onUpdate { it.copy(soundEnabled = on) } }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ToggleRow(
-                    label = "진동 알림",
-                    subtitle = "타이머 이벤트 햅틱 피드백",
+                    label = stringResource(R.string.label_vibration_alert),
+                    subtitle = stringResource(R.string.settings_vibration_hint),
                     checked = appSettings.vibrateEnabled,
                     onCheckedChange = { on -> onUpdate { it.copy(vibrateEnabled = on) } }
                 )
@@ -377,7 +411,7 @@ fun SettingsScreen(
 
             SettingsCard {
                 Text(
-                    text = "데이터",
+                    text = stringResource(R.string.settings_section_data),
                     style = MaterialTheme.typography.labelMedium,
                     color = TimerPalette.Orange
                 )
@@ -389,25 +423,28 @@ fun SettingsScreen(
                     border = BorderStroke(1.dp, TimerPalette.Outline),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = TimerPalette.TextPrimary)
                 ) {
-                    Text("운동 기록 관리", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.settings_manage_history), style = MaterialTheme.typography.titleMedium)
                 }
             }
 
             SettingsCard {
                 Text(
-                    text = "앱 정보",
+                    text = stringResource(R.string.settings_section_about),
                     style = MaterialTheme.typography.labelMedium,
                     color = TimerPalette.Orange
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                InfoRow("앱 이름", "8R Hi Timer (8R하이타이머)")
+                InfoRow(
+                    stringResource(R.string.settings_info_app_name_label),
+                    stringResource(R.string.settings_info_app_name_value)
+                )
                 Spacer(modifier = Modifier.height(6.dp))
-                InfoRow("버전", BuildConfig.VERSION_NAME)
+                InfoRow(stringResource(R.string.settings_info_version_label), BuildConfig.VERSION_NAME)
                 Spacer(modifier = Modifier.height(6.dp))
-                InfoRow("패키지 ID", BuildConfig.APPLICATION_ID)
+                InfoRow(stringResource(R.string.settings_info_package_label), BuildConfig.APPLICATION_ID)
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "이 앱은 완전 오프라인으로 동작하며 인터넷 권한을 사용하지 않습니다. 광고·분석 SDK를 포함하지 않으며 모든 설정과 기록은 기기 로컬에만 저장됩니다.",
+                    text = stringResource(R.string.settings_offline_notice),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TimerPalette.TextMuted
                 )

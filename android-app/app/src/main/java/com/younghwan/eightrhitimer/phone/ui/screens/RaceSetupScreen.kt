@@ -24,9 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.younghwan.eightrhitimer.phone.R
 import com.younghwan.eightrhitimer.phone.core.GuardMode
 import com.younghwan.eightrhitimer.phone.core.RACE_STAGES
 import com.younghwan.eightrhitimer.phone.core.RaceLimits
@@ -50,7 +52,7 @@ fun RaceSetupScreen(
     val modeIndices = settings.modeIndices
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenTopBar(title = "RACE 설정", onBack = onBack)
+        ScreenTopBar(title = stringResource(R.string.race_setup_title), onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -62,7 +64,7 @@ fun RaceSetupScreen(
             // Mode selector
             SettingsCard {
                 Text(
-                    text = "레이스 모드",
+                    text = stringResource(R.string.race_mode_label),
                     style = MaterialTheme.typography.titleMedium,
                     color = TimerPalette.TextPrimary
                 )
@@ -109,7 +111,7 @@ fun RaceSetupScreen(
             // Start station
             SettingsCard {
                 StepperRow(
-                    label = "시작 스테이션",
+                    label = stringResource(R.string.race_start_station),
                     subtitle = settings.startStationName,
                     valueText = "#${settings.startStation}",
                     canDecrement = settings.startStation > 1,
@@ -122,7 +124,7 @@ fun RaceSetupScreen(
             // Run distance
             SettingsCard {
                 Text(
-                    text = "런 거리 (RUN)",
+                    text = stringResource(R.string.race_run_distance),
                     style = MaterialTheme.typography.titleMedium,
                     color = TimerPalette.TextPrimary
                 )
@@ -162,7 +164,7 @@ fun RaceSetupScreen(
             // Guard mode
             SettingsCard {
                 Text(
-                    text = "NEXT 버튼 조작 보호",
+                    text = stringResource(R.string.race_guard_mode_label),
                     style = MaterialTheme.typography.titleMedium,
                     color = TimerPalette.TextPrimary
                 )
@@ -170,6 +172,16 @@ fun RaceSetupScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GuardMode.entries.forEach { mode ->
                         val selected = settings.guardMode == mode
+                        val modeLabelRes = when (mode) {
+                            GuardMode.SLIDE_ALL -> R.string.guard_slide_all_label
+                            GuardMode.DOUBLE_TAP -> R.string.guard_double_tap_label
+                            GuardMode.SINGLE_TAP -> R.string.guard_single_tap_label
+                        }
+                        val modeHintRes = when (mode) {
+                            GuardMode.SLIDE_ALL -> R.string.guard_slide_all_hint
+                            GuardMode.DOUBLE_TAP -> R.string.guard_double_tap_hint
+                            GuardMode.SINGLE_TAP -> R.string.guard_single_tap_hint
+                        }
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -190,12 +202,12 @@ fun RaceSetupScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = mode.label,
+                                        text = stringResource(modeLabelRes),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = if (selected) TimerPalette.Orange else TimerPalette.TextPrimary
                                     )
                                     Text(
-                                        text = mode.hint,
+                                        text = stringResource(modeHintRes),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = TimerPalette.TextMuted
                                     )
@@ -208,7 +220,7 @@ fun RaceSetupScreen(
                                             .padding(horizontal = 8.dp, vertical = 3.dp)
                                     ) {
                                         Text(
-                                            text = "선택",
+                                            text = stringResource(R.string.label_selected),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = TimerPalette.Background
                                         )
@@ -223,15 +235,15 @@ fun RaceSetupScreen(
             // Countdown & Vibration
             SettingsCard {
                 ToggleRow(
-                    label = "카운트다운 (3·2·1 → GO)",
-                    subtitle = "시작 전 준비 카운트 표시",
+                    label = stringResource(R.string.race_countdown_label),
+                    subtitle = stringResource(R.string.race_countdown_hint),
                     checked = settings.countdownEnabled,
                     onCheckedChange = { on -> onUpdate { it.copy(countdownEnabled = on) } }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ToggleRow(
-                    label = "진동 알림",
-                    subtitle = "스테이지 전환 및 완료 시 진동",
+                    label = stringResource(R.string.label_vibration_alert),
+                    subtitle = stringResource(R.string.race_vibration_hint),
                     checked = settings.vibrateEnabled,
                     onCheckedChange = { on -> onUpdate { it.copy(vibrateEnabled = on) } }
                 )
@@ -245,12 +257,12 @@ fun RaceSetupScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "스테이션 ON / OFF",
+                        text = stringResource(R.string.race_stations_toggle),
                         style = MaterialTheme.typography.titleMedium,
                         color = TimerPalette.TextPrimary
                     )
                     Text(
-                        text = "${activeCount}개 활성 (최소 1개)",
+                        text = stringResource(R.string.race_stations_active_count, activeCount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TimerPalette.Orange
                     )
@@ -326,7 +338,7 @@ fun RaceSetupScreen(
                 )
             ) {
                 Text(
-                    text = "RACE 시작 (${settings.activeStageItems.size} 스테이지)",
+                    text = stringResource(R.string.race_start_button, settings.activeStageItems.size),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black
                 )

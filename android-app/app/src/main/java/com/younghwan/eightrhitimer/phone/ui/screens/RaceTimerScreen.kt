@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -152,7 +153,11 @@ fun RaceTimerScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (snapshot.nextStageName.isNotBlank()) "NEXT: ${snapshot.nextStageName}" else "마지막 스테이지",
+                    text = if (snapshot.nextStageName.isNotBlank()) {
+                        "NEXT: ${snapshot.nextStageName}"
+                    } else {
+                        stringResource(R.string.race_last_stage)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = TimerPalette.TextMuted
                 )
@@ -208,7 +213,7 @@ fun RaceTimerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "완료된 랩이 여기에 표시됩니다",
+                        text = stringResource(R.string.race_laps_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TimerPalette.TextMuted
                     )
@@ -258,8 +263,8 @@ fun RaceTimerScreen(
                     onConfirmed = onNextStage
                 )
                 GuardMode.DOUBLE_TAP -> DoubleTapActionButton(
-                    label = "$primaryLabel (두 번 탭)",
-                    armedLabel = "한 번 더 탭 → $primaryLabel",
+                    label = stringResource(R.string.race_next_double_tap, primaryLabel),
+                    armedLabel = stringResource(R.string.race_next_double_tap_armed, primaryLabel),
                     containerColor = if (snapshot.isLastStage) TimerPalette.SuccessGreen else TimerPalette.Orange,
                     contentColor = TimerPalette.Background,
                     outlined = false,
@@ -318,7 +323,7 @@ fun RaceTimerScreen(
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (isPaused) "재개" else "일시정지",
+                    text = stringResource(if (isPaused) R.string.action_resume else R.string.action_pause),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -326,7 +331,7 @@ fun RaceTimerScreen(
 
             DoubleTapActionButton(
                 label = "STOP (x2)",
-                armedLabel = "STOP 확인",
+                armedLabel = stringResource(R.string.action_stop_confirm),
                 modifier = Modifier.weight(1f),
                 onConfirmed = onStopEarly
             )

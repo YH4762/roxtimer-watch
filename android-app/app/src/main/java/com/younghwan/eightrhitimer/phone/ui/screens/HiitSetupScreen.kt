@@ -18,9 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.younghwan.eightrhitimer.phone.R
 import com.younghwan.eightrhitimer.phone.core.HiitLimits
 import com.younghwan.eightrhitimer.phone.core.HiitSettings
 import com.younghwan.eightrhitimer.phone.core.formatElapsed
@@ -41,7 +43,7 @@ fun HiitSetupScreen(
     onStartHiit: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenTopBar(title = "HIIT 설정", onBack = onBack)
+        ScreenTopBar(title = stringResource(R.string.hiit_setup_title), onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -57,7 +59,7 @@ fun HiitSetupScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "총 예상 운동 시간",
+                        text = stringResource(R.string.hiit_estimated_total),
                         style = MaterialTheme.typography.labelMedium,
                         color = TimerPalette.RestCyan
                     )
@@ -80,8 +82,12 @@ fun HiitSetupScreen(
 
             SettingsCard {
                 StepperRow(
-                    label = "라운드 수",
-                    subtitle = "${HiitLimits.ROUNDS_MIN} ~ ${HiitLimits.ROUNDS_MAX} 라운드",
+                    label = stringResource(R.string.hiit_rounds_label),
+                    subtitle = stringResource(
+                        R.string.hiit_rounds_range,
+                        HiitLimits.ROUNDS_MIN,
+                        HiitLimits.ROUNDS_MAX
+                    ),
                     valueText = "${settings.rounds}R",
                     canDecrement = settings.rounds > HiitLimits.ROUNDS_MIN,
                     canIncrement = settings.rounds < HiitLimits.ROUNDS_MAX,
@@ -92,8 +98,12 @@ fun HiitSetupScreen(
 
             SettingsCard {
                 StepperRow(
-                    label = "WORK (운동)",
-                    subtitle = "${HiitLimits.WORK_MIN}s ~ ${HiitLimits.WORK_MAX}s (5초 단위)",
+                    label = stringResource(R.string.hiit_work_label),
+                    subtitle = stringResource(
+                        R.string.hiit_seconds_range,
+                        HiitLimits.WORK_MIN,
+                        HiitLimits.WORK_MAX
+                    ),
                     valueText = "${settings.workSec}s",
                     canDecrement = settings.workSec > HiitLimits.WORK_MIN,
                     canIncrement = settings.workSec < HiitLimits.WORK_MAX,
@@ -104,8 +114,12 @@ fun HiitSetupScreen(
 
             SettingsCard {
                 StepperRow(
-                    label = "REST (휴식)",
-                    subtitle = "${HiitLimits.REST_MIN}s ~ ${HiitLimits.REST_MAX}s (5초 단위)",
+                    label = stringResource(R.string.hiit_rest_label),
+                    subtitle = stringResource(
+                        R.string.hiit_seconds_range,
+                        HiitLimits.REST_MIN,
+                        HiitLimits.REST_MAX
+                    ),
                     valueText = "${settings.restSec}s",
                     canDecrement = settings.restSec > HiitLimits.REST_MIN,
                     canIncrement = settings.restSec < HiitLimits.REST_MAX,
@@ -116,15 +130,15 @@ fun HiitSetupScreen(
 
             SettingsCard {
                 ToggleRow(
-                    label = "준비 카운트다운 (3·2·1 → GO)",
-                    subtitle = "운동 시작 전 3초 준비",
+                    label = stringResource(R.string.hiit_countdown_label),
+                    subtitle = stringResource(R.string.hiit_countdown_hint),
                     checked = settings.countdownEnabled,
                     onCheckedChange = { on -> onUpdate { it.copy(countdownEnabled = on) } }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ToggleRow(
-                    label = "진동 알림",
-                    subtitle = "WORK ↔ REST 전환 시 진동",
+                    label = stringResource(R.string.label_vibration_alert),
+                    subtitle = stringResource(R.string.hiit_vibration_hint),
                     checked = settings.vibrateEnabled,
                     onCheckedChange = { on -> onUpdate { it.copy(vibrateEnabled = on) } }
                 )
@@ -148,7 +162,7 @@ fun HiitSetupScreen(
                 )
             ) {
                 Text(
-                    text = "HIIT 시작 (${settings.shortLabel()})",
+                    text = stringResource(R.string.hiit_start_button, settings.shortLabel()),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black
                 )

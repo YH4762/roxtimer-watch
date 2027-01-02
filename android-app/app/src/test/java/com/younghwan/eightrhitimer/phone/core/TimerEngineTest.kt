@@ -4,7 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.ZoneId
+import javax.xml.parsers.DocumentBuilderFactory
 
 class TimerEngineTest {
 
@@ -207,8 +209,74 @@ class TimerEngineTest {
         assertEquals(4_500L, engine.laps[1].lapMs)
         assertEquals(14_500L, engine.elapsedMs(99_000L))
         val summary = engine.toSummary("RACE 16", "2/2 · 1000m", finishedEpochMs = 1700000000000L)
-        assertEquals("RACE COMPLETE", summary.title)
+        assertFalse(summary.completed)
+        assertEquals("RACE STOPPED", summary.title)
         assertEquals(14_500L, summary.totalMs)
+        val record = recordFromSummary(summary)
+        assertFalse(record.completed)
+    }
+
+    @Test
+    fun raceAndHiit_completedVsStoppedEarlyAreDistinct() {
+        val raceComplete = RaceTimerEngine(
+            stages = listOf(RaceStage(1, "RUN 1 · 1000m")),
+            countdownEnabled = false
+        )
+        raceComplete.start(0L)
+        raceComplete.nextStage(10_000L)
+        val rcSummary = raceComplete.toSummary("RACE 16", "1/1 · 1000m", finishedEpochMs = 1000L)
+        assertTrue(rcSummary.completed)
+        assertEquals("RACE COMPLETE", rcSummary.title)
+        assertTrue(recordFromSummary(rcSummary).completed)
+
+        val hiitComplete = HiitTimerEngine(
+            HiitSettings(rounds = 1, workSec = 10, restSec = 0, countdownEnabled = false)
+        )
+        hiitComplete.start(0L)
+        hiitComplete.update(10_000L)
+        val hcSummary = hiitComplete.toSummary(finishedEpochMs = 2000L)
+        assertTrue(hcSummary.completed)
+        assertEquals("HIIT COMPLETE", hcSummary.title)
+
+        val hiitStopped = HiitTimerEngine(
+            HiitSettings(rounds = 1, workSec = 10, restSec = 0, countdownEnabled = false)
+        )
+        hiitStopped.start(0L)
+        hiitStopped.finishNow(4_000L)
+        val hsSummary = hiitStopped.toSummary(finishedEpochMs = 3000L)
+        assertFalse(hsSummary.completed)
+        assertEquals("HIIT STOPPED", hsSummary.title)
+        assertFalse(recordFromSummary(hsSummary).completed)
+    }
+
+    @Test
+    fun stringResources_enAndKoHaveMatchingKeysAndValidAppNameLength() {
+        fun parseStrings(file: File): Map<String, String> {
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            val nodes = doc.getElementsByTagName("string")
+            return buildMap {
+                for (i in 0 until nodes.length) {
+                    val el = nodes.item(i)
+                    val name = el.attributes.getNamedItem("name").nodeValue
+                    put(name, el.textContent)
+                }
+            }
+        }
+
+        val enFile = File("src/main/res/values/strings.xml")
+        val koFile = File("src/main/res/values-ko/strings.xml")
+        assertTrue(enFile.isFile)
+        assertTrue(koFile.isFile)
+
+        val en = parseStrings(enFile)
+        val ko = parseStrings(koFile)
+        assertEquals(en.keys, ko.keys)
+
+        val enAppName = en.getValue("app_name")
+        assertEquals("8R Hi Timer", enAppName)
+        assertTrue(enAppName.length <= 30)
+        assertEquals("8R하이타이머", ko.getValue("app_name"))
+        assertTrue(en.getValue("app_subtitle").length <= 30)
     }
 
     @Test

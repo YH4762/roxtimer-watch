@@ -19,10 +19,10 @@ enum class RaceMode(val label: String, val shortLabel: String, val stations: Lis
     STRENGTH8("RACE 8", "8-STATION", STRENGTH_STATIONS)
 }
 
-enum class GuardMode(val label: String, val hint: String) {
-    SLIDE_ALL("전부 밀기", "오른쪽으로 밀어서 실행"),
-    DOUBLE_TAP("두 번 탭", "두 번 탭해야 실행 (x2)"),
-    SINGLE_TAP("한 번 탭", "한 번 탭하면 바로 실행")
+enum class GuardMode {
+    SLIDE_ALL,
+    DOUBLE_TAP,
+    SINGLE_TAP
 }
 
 data class RaceStage(
@@ -196,6 +196,7 @@ data class SummaryData(
     val laps: List<Lap> = emptyList(),
     val modeLabel: String = if (kind == SummaryKind.RACE) "RACE 16" else "HIIT",
     val detail: String = "",
+    val completed: Boolean = true,
     val id: Long = System.currentTimeMillis()
 )
 
@@ -219,7 +220,8 @@ data class WorkoutRecord(
     val mode: String,
     val totalMs: Long,
     val detail: String,
-    val laps: List<WorkoutLap> = emptyList()
+    val laps: List<WorkoutLap> = emptyList(),
+    val completed: Boolean = true
 )
 
 private val RECORD_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
@@ -237,7 +239,8 @@ fun recordFromSummary(
         mode = data.modeLabel,
         totalMs = data.totalMs,
         detail = data.detail,
-        laps = data.laps.map { WorkoutLap(name = it.name, lapMs = it.lapMs) }
+        laps = data.laps.map { WorkoutLap(name = it.name, lapMs = it.lapMs) },
+        completed = data.completed
     )
 }
 
