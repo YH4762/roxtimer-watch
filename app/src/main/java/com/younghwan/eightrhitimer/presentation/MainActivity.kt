@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.material.MaterialTheme
+import com.younghwan.eightrhitimer.R
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         // 운동 중 화면 꺼짐 방지
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // 스플래시 종료 후 테마(Theme.DeviceDefault)는 styles.xml의 postSplashScreenTheme이 적용한다.
-        window.setBackgroundDrawableResource(android.R.color.black)
+        window.setBackgroundDrawableResource(R.color.splash_bg)
 
         setContent {
             MaterialTheme {

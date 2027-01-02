@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 8R Hi Timer v6: 스플래시·시작 배경 — 따뜻한 다크 오렌지-블랙 (순검정 #000000 회피) -->
+    <color name="splash_bg">#1F0E03</color>
+</resources>

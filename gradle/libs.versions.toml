@@ -2,6 +2,7 @@
 agp = "8.13.2"
 kotlin = "2.0.21"
 playServicesWearable = "19.0.0"
+# ⚠️ composeBom(Compose 1.7.0)과 wear compose material/foundation(1.4.1)은 항상 한 쌍으로 업그레이드한다 — 한쪽만 올리면 PlatformRipple/LocalIndication 크래시.
 composeBom = "2024.09.00"
 composeMaterial = "1.4.1"
 composeFoundation = "1.4.1"

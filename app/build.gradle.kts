@@ -15,8 +15,8 @@ android {
         // Galaxy Watch Ultra 실기기 Wear OS 버전을 워치 설정 > 소프트웨어 정보에서 확인 후 필요 시 조정
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {
