@@ -19,7 +19,7 @@
     <string name="label_vibration_alert">Vibration alerts</string>
 
     <!-- Guard modes -->
-    <string name="guard_slide_all_label">Slide all</string>
+    <string name="guard_slide_all_label">Slide to confirm</string>
     <string name="guard_slide_all_hint">Slide right to confirm</string>
     <string name="guard_double_tap_label">Double tap</string>
     <string name="guard_double_tap_hint">Tap twice to confirm (x2)</string>
@@ -40,7 +40,7 @@
     <string name="race_mode_label">Race mode</string>
     <string name="race_start_station">Start station</string>
     <string name="race_run_distance">Run distance (RUN)</string>
-    <string name="race_guard_mode_label">NEXT button protection</string>
+    <string name="race_guard_mode_label">NEXT button guard</string>
     <string name="race_countdown_label">Countdown (3·2·1 → GO)</string>
     <string name="race_countdown_hint">Show ready countdown before start</string>
     <string name="race_vibration_hint">Vibrate on stage changes and finish</string>
@@ -97,7 +97,7 @@
     <string name="settings_manage_history">Manage workout history</string>
     <string name="settings_section_about">About</string>
     <string name="settings_info_app_name_label">App name</string>
-    <string name="settings_info_app_name_value">8R Hi Timer (8R하이타이머)</string>
+    <string name="settings_info_app_name_value">8R Hi Timer</string>
     <string name="settings_info_version_label">Version</string>
     <string name="settings_info_package_label">Package ID</string>
     <string name="settings_offline_notice">This app works completely offline and does not use the INTERNET permission. It includes no ads or analytics SDKs, and all settings and history are stored locally on your device.</string>
