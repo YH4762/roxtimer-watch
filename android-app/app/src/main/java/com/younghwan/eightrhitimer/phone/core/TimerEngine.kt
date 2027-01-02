@@ -54,6 +54,7 @@ class RaceTimerEngine(
     private var stageStartedAtMs: Long = 0L
     private var pausedAtMs: Long = 0L
     private var finishedAtMs: Long = 0L
+    private var finishedEarly: Boolean = false
     private var lastCountdownSecond: Int? = null
     private var goSignaled: Boolean = false
 
@@ -84,6 +85,7 @@ class RaceTimerEngine(
         stageStartedAtMs = atMs
         pausedAtMs = 0L
         finishedAtMs = 0L
+        finishedEarly = false
     }
 
     fun start(nowMs: Long): List<TimerEvent> {
@@ -176,6 +178,7 @@ class RaceTimerEngine(
             phase = TimerPhase.FINISH
             finishedAtMs = nowMs
             pausedAtMs = 0L
+            finishedEarly = false
             listOf(TimerEvent.Finished)
         }
     }
@@ -198,6 +201,7 @@ class RaceTimerEngine(
         phase = TimerPhase.FINISH
         finishedAtMs = at
         pausedAtMs = 0L
+        finishedEarly = true
         return listOf(TimerEvent.Finished)
     }
 
@@ -241,14 +245,16 @@ class RaceTimerEngine(
         } else {
             _laps.lastOrNull()?.totalMs ?: 0L
         }
+        val isCompleted = !finishedEarly && _laps.size >= stages.size
         return SummaryData(
             kind = SummaryKind.RACE,
             totalMs = total,
-            title = if (_laps.size >= stages.size) "RACE COMPLETE" else "RACE STOPPED",
+            title = if (isCompleted) "RACE COMPLETE" else "RACE STOPPED",
             subtitle = "${_laps.size} / ${stages.size} STAGES",
             laps = _laps.toList(),
             modeLabel = modeLabel,
             detail = detail,
+            completed = isCompleted,
             id = finishedEpochMs
         )
     }
@@ -304,6 +310,7 @@ class HiitTimerEngine(
     private var phaseStartedAtMs: Long = 0L
     private var pausedAtMs: Long = 0L
     private var finishedAtMs: Long = 0L
+    private var finishedEarly: Boolean = false
     private var lastCountdownSecond: Int? = null
     private var goSignaled: Boolean = false
 
@@ -340,6 +347,7 @@ class HiitTimerEngine(
         phaseStartedAtMs = atMs
         pausedAtMs = 0L
         finishedAtMs = 0L
+        finishedEarly = false
     }
 
     fun start(nowMs: Long): List<TimerEvent> {
@@ -409,6 +417,7 @@ class HiitTimerEngine(
                     phase = TimerPhase.FINISH
                     finishedAtMs = boundary
                     pausedAtMs = 0L
+                    finishedEarly = false
                     events.add(TimerEvent.Finished)
                     break
                 } else {
@@ -463,6 +472,7 @@ class HiitTimerEngine(
             phase = TimerPhase.FINISH
             finishedAtMs = nowMs
             pausedAtMs = 0L
+            finishedEarly = false
             listOf(TimerEvent.Finished)
         } else {
             phaseStartedAtMs = nowMs
@@ -489,6 +499,7 @@ class HiitTimerEngine(
         phase = TimerPhase.FINISH
         finishedAtMs = at
         pausedAtMs = 0L
+        finishedEarly = true
         return listOf(TimerEvent.Finished)
     }
 
@@ -539,15 +550,17 @@ class HiitTimerEngine(
         } else {
             _laps.lastOrNull()?.totalMs ?: 0L
         }
+        val isCompleted = !finishedEarly && phaseIndex >= phases.size
         val completedRounds = _laps.count { it.name.endsWith("WORK") }
         return SummaryData(
             kind = SummaryKind.HIIT,
             totalMs = total,
-            title = if (phaseIndex >= phases.size) "HIIT COMPLETE" else "HIIT STOPPED",
+            title = if (isCompleted) "HIIT COMPLETE" else "HIIT STOPPED",
             subtitle = "$completedRounds / ${settings.rounds} ROUNDS",
             laps = _laps.toList(),
             modeLabel = "HIIT",
             detail = settings.recordDetail(),
+            completed = isCompleted,
             id = finishedEpochMs
         )
     }

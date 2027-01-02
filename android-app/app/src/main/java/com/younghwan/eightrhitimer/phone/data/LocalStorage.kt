@@ -185,6 +185,7 @@ object WorkoutRecordStore {
             obj.put("mode", r.mode)
             obj.put("totalMs", r.totalMs)
             obj.put("detail", r.detail)
+            obj.put("completed", r.completed)
             val lapsArr = JSONArray()
             for (l in r.laps) {
                 val lObj = JSONObject()
@@ -226,7 +227,8 @@ object WorkoutRecordStore {
                         mode = obj.optString("mode", ""),
                         totalMs = obj.optLong("totalMs", 0L),
                         detail = obj.optString("detail", ""),
-                        laps = laps
+                        laps = laps,
+                        completed = obj.optBoolean("completed", true)
                     )
                 )
             }

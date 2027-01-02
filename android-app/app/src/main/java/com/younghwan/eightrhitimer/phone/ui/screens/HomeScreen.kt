@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,7 +87,7 @@ fun HomeScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Settings,
-                    contentDescription = "설정",
+                    contentDescription = stringResource(R.string.cd_settings),
                     tint = TimerPalette.TextPrimary
                 )
             }
@@ -97,7 +98,7 @@ fun HomeScreen(
         // RACE entry card
         ModeEntryCard(
             badge = "RACE",
-            title = "하이브리드 레이스",
+            title = stringResource(R.string.home_race_title),
             subtitle = raceSettings.homeRaceLabel(),
             accentColor = TimerPalette.Orange,
             containerColor = TimerPalette.Surface,
@@ -108,8 +109,12 @@ fun HomeScreen(
         // HIIT entry card
         ModeEntryCard(
             badge = "HIIT",
-            title = "인터벌 타이머",
-            subtitle = "${hiitSettings.shortLabel()} · 예상 ${formatElapsed(hiitSettings.estimatedTotalMs)}",
+            title = stringResource(R.string.home_hiit_title),
+            subtitle = stringResource(
+                R.string.home_hiit_subtitle,
+                hiitSettings.shortLabel(),
+                formatElapsed(hiitSettings.estimatedTotalMs)
+            ),
             accentColor = TimerPalette.RestCyan,
             containerColor = TimerPalette.Surface,
             highlightBorder = false,
@@ -145,14 +150,14 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "최근 운동 기록",
+                            text = stringResource(R.string.home_recent_workouts),
                             style = MaterialTheme.typography.titleMedium,
                             color = TimerPalette.TextPrimary
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "전체 보기",
+                            text = stringResource(R.string.home_view_all),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TimerPalette.TextSecondary
                         )
@@ -200,7 +205,7 @@ fun HomeScreen(
                     }
                 } else {
                     Text(
-                        text = "아직 완료된 운동 기록이 없습니다. RACE 또는 HIIT를 시작해 보세요.",
+                        text = stringResource(R.string.home_no_records),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TimerPalette.TextMuted
                     )
@@ -211,7 +216,7 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "오프라인 전용 · 광고 없음 · 기기 로컬 저장",
+            text = stringResource(R.string.home_offline_footer),
             style = MaterialTheme.typography.bodyMedium,
             color = TimerPalette.TextMuted,
             modifier = Modifier.align(Alignment.CenterHorizontally)

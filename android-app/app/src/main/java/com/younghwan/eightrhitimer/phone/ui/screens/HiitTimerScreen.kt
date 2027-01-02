@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -199,7 +200,7 @@ fun HiitTimerScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "현재 구간 건너뛰기",
+                    text = stringResource(R.string.hiit_skip_phase),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -235,7 +236,7 @@ fun HiitTimerScreen(
                     }
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isPaused) "재개" else "일시정지",
+                        text = stringResource(if (isPaused) R.string.action_resume else R.string.action_pause),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -243,7 +244,7 @@ fun HiitTimerScreen(
 
                 DoubleTapActionButton(
                     label = "STOP (x2)",
-                    armedLabel = "STOP 확인",
+                    armedLabel = stringResource(R.string.action_stop_confirm),
                     modifier = Modifier.weight(1f),
                     onConfirmed = onStopEarly
                 )

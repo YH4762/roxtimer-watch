@@ -49,11 +49,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.younghwan.eightrhitimer.phone.R
 import com.younghwan.eightrhitimer.phone.ui.theme.TimerPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -73,7 +75,7 @@ fun ScreenTopBar(
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "뒤로",
+                contentDescription = stringResource(R.string.cd_back),
                 tint = TimerPalette.TextPrimary
             )
         }
@@ -168,7 +170,7 @@ fun StepperRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "증가",
+                    contentDescription = stringResource(R.string.cd_increase),
                     tint = if (canIncrement) TimerPalette.TextPrimary else TimerPalette.TextMuted,
                     modifier = Modifier.size(20.dp)
                 )
@@ -307,7 +309,7 @@ fun SlideToActButton(
 @Composable
 fun DoubleTapActionButton(
     label: String,
-    armedLabel: String = "한 번 더 탭",
+    armedLabel: String = stringResource(R.string.action_tap_again),
     containerColor: Color = TimerPalette.DangerSoft,
     contentColor: Color = TimerPalette.DangerRed,
     borderColor: Color = TimerPalette.DangerRed,
@@ -407,7 +409,7 @@ fun CountdownOverlay(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TimerPalette.TextPrimary)
             ) {
                 Text(
-                    text = "탭하여 즉시 시작",
+                    text = stringResource(R.string.action_tap_to_start_now),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
